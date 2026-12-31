@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "typeRoots": ["./understand-anything-plugin/packages/core/node_modules/@types"]
+  },
+  "include": [
+    "understand-anything-plugin/packages/core/src",
+    "understand-anything-plugin/packages/dashboard/src/utils",
+    "understand-anything-plugin/src",
+    "understand-anything-plugin/packages/dashboard/src/vite-env.d.ts"
+  ],
+  "exclude": ["**/__tests__", "**/*.test.ts"]
+}

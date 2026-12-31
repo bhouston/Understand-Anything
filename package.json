@@ -32,15 +32,18 @@
     "test": "vitest run",
     "benchmark:large-repo": "node scripts/benchmark-large-repo.mjs",
     "dev:dashboard": "pnpm --filter @understand-anything/dashboard dev",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "verify": "pnpm --filter @understand-anything/core build && vsc"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@verifyscript/core": "0.0.24",
     "ajv": "8.17.1",
     "eslint": "^9.0.0",
     "globals": "^17.6.0",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.0.0",
+    "verifyscript": "0.0.24",
     "vitest": "4.1.12"
   },
   "pnpm": {
