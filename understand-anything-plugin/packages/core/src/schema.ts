@@ -235,7 +235,12 @@ export function sanitizeGraph(data: Record<string, unknown>): Record<string, unk
   return result;
 }
 
-/** The nearest edge weight from 0 to 1. */
+/**
+ * The nearest edge weight from 0 to 1.
+ * @requires !Number.isNaN(weight)
+ * @ensures 0 <= result && result <= 1
+ * @ensures !(0 <= weight && weight <= 1) || result === weight
+ */
 function clampWeight(weight: number): number {
   return Math.max(0, Math.min(1, weight));
 }
@@ -513,6 +518,7 @@ export interface ValidationResult {
   fatal?: string;
 }
 
+/** @ensures result.level === "fatal" && result.path === name && result.message.includes(name) */
 function buildInvalidCollectionIssue(name: string): GraphIssue {
   return {
     level: "fatal",
@@ -522,6 +528,10 @@ function buildInvalidCollectionIssue(name: string): GraphIssue {
   };
 }
 
+/**
+ * @ensures (result === undefined) === (issues.length === 0 && !fatal)
+ * @ensures result === undefined || result.length >= issues.length
+ */
 function buildErrors(issues: GraphIssue[], fatal?: string): string[] | undefined {
   const messages = issues.map((issue) => issue.message);
   const errors = fatal && !messages.includes(fatal) ? [fatal, ...messages] : messages;

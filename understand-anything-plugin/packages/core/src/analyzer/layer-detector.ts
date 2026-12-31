@@ -66,7 +66,10 @@ const LAYER_PATTERNS: Array<{ patterns: string[]; layerName: string; description
   },
 ];
 
-/** Convert a layer name to a kebab-case layer ID. */
+/**
+ * Convert a layer name to a kebab-case layer ID.
+ * @ensures result.startsWith("layer:") && !/\s/.test(result)
+ */
 function toLayerId(name: string): string {
   return `layer:${name.toLowerCase().replace(/\s+/g, "-")}`;
 }
@@ -74,6 +77,8 @@ function toLayerId(name: string): string {
 /**
  * True if a directory segment is a pattern or its plural.
  * A pattern that ends in "y" has another plural ("entity", "entities"), which is not found.
+ * @requires pattern !== "" && !pattern.endsWith("y")
+ * @ensures result === (segment === pattern || (segment.endsWith("s") && segment.slice(0, -1) === pattern))
  */
 function isPatternSegment(segment: string, pattern: string): boolean {
   return segment === pattern || segment === pattern + "s";
@@ -156,6 +161,7 @@ export function detectLayers(graph: KnowledgeGraph): Layer[] {
 /**
  * Builds an LLM prompt that asks the model to identify logical layers
  * from a list of file paths in the knowledge graph.
+ * @ensures result.startsWith("You are a software architecture analyst.") && result.endsWith("Respond ONLY with the JSON array, no additional text.")
  */
 export function buildLayerDetectionPrompt(graph: KnowledgeGraph): string {
   const filePaths = graph.nodes

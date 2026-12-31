@@ -6,6 +6,7 @@ export class JSONConfigParser implements AnalyzerPlugin {
   name = "json-config-parser";
   languages = ["json", "jsonc", "json-schema", "openapi"];
 
+  /** @ensures !(filePath.endsWith(".yaml") || filePath.endsWith(".yml")) || !result */
   supportsFile(filePath: string): boolean {
     return !/\.ya?ml$/i.test(filePath);
   }

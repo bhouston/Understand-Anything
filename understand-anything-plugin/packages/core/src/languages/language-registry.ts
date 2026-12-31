@@ -2,11 +2,16 @@ import { LanguageConfigSchema } from "./types.js";
 import type { LanguageConfig } from "./types.js";
 import { builtinLanguageConfigs } from "./configs/index.js";
 
+/** @ensures filePath.endsWith(result) && !result.includes("/") */
 function fileNameOf(filePath: string): string {
   return filePath.split("/").pop() ?? filePath;
 }
 
-/** The end of a path from its last dot, or null for a path without a dot. */
+/**
+ * The end of a path from its last dot, or null for a path without a dot.
+ * @ensures (result === null) === !filePath.includes(".")
+ * @ensures result === null || (result.startsWith(".") && filePath.endsWith(result))
+ */
 function extensionOf(filePath: string): string | null {
   const lastDot = filePath.lastIndexOf(".");
   return lastDot === -1 ? null : filePath.slice(lastDot);

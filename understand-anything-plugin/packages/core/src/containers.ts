@@ -45,18 +45,35 @@ const MAX_CONCENTRATION = 0.7;
 const MIN_NODES_FOR_SUPPRESSION = 3;
 const ROOT_BUCKET = "~";
 
-/** The longest start of `prefix` that `text` also starts with. */
+/**
+ * The longest start of `prefix` that `text` also starts with.
+ * @ensures result.length <= prefix.length && prefix.slice(0, result.length) === result
+ * @ensures text.startsWith(result)
+ * @ensures result === prefix || !text.startsWith(prefix.slice(0, result.length + 1))
+ */
 function sharedStart(prefix: string, text: string): string {
   let shared = prefix;
+  /**
+   * @invariant shared.length <= prefix.length && prefix.slice(0, shared.length) === shared
+   * @invariant shared === prefix || !text.startsWith(prefix.slice(0, shared.length + 1))
+   * @decreases shared.length
+   */
   while (!text.startsWith(shared)) shared = shared.slice(0, -1);
   return shared;
 }
 
-/** The longest start that all of the texts share. */
+/**
+ * The longest start that all of the texts share.
+ * @ensures texts.every((t) => t.startsWith(result))
+ */
 function commonStart(texts: string[]): string {
   if (texts.length === 0) return "";
   const first = texts[0];
   let length = first.length;
+  /**
+   * @invariant 0 <= length && length <= first.length
+   * @invariant forall(0, _i, (k) => texts[k].slice(0, length) === first.slice(0, length))
+   */
   for (const [_i, text] of texts.entries()) {
     length = sharedStart(first.slice(0, length), text).length;
   }
@@ -68,6 +85,7 @@ function commonStart(texts: string[]): string {
  * `/` boundary. Using dirs (not full paths) avoids consuming the only
  * folder segment when all paths sit directly under the same folder
  * (e.g. `[auth/x, auth/y]` → LCP `""`, so we still group on `auth`).
+ * @ensures result === "" || result.endsWith("/")
  */
 function commonPrefix(paths: string[]): string {
   if (paths.length === 0) return "";
@@ -80,6 +98,10 @@ function commonPrefix(paths: string[]): string {
   return lastSlash >= 0 ? prefix.slice(0, lastSlash + 1) : "";
 }
 
+/**
+ * @ensures path.startsWith(result) && !result.includes("/")
+ * @ensures result === path || path[result.length] === "/"
+ */
 function firstSegment(path: string): string {
   const slash = path.indexOf("/");
   return slash >= 0 ? path.slice(0, slash) : path;
@@ -129,7 +151,12 @@ function shouldFallbackToCommunity(
 // different group and the container keeps its fallback name.
 const MIN_LABEL_OVERLAP = 0.5;
 
-/** The share of the combined members of two groups that both groups have (Jaccard index). */
+/**
+ * The share of the combined members of two groups that both groups have (Jaccard index).
+ * @requires 0 <= shared && shared <= first && shared <= second && first <= 1000000000 && second <= 1000000000
+ * @ensures 0 <= result && result <= 1
+ * @ensures shared !== 0 || result === 0
+ */
 function overlap(shared: int, first: int, second: int): number {
   const union = first + second - shared;
   return union === 0 ? 0 : shared / union;
@@ -178,6 +205,10 @@ function applyLabels(
 /**
  * A name for a community container: A to Z for the first 26, then numbers.
  * Avoids `String.fromCharCode(65 + i)` wrapping into `[`, `\\`, `]` ... once the cluster count exceeds 26.
+ * @requires 0 <= index && index <= 1000000000
+ * @ensures result.startsWith(`${clusterLabel} `) && result.length > clusterLabel.length + 1
+ * @ensures index >= 26 || (result.length - clusterLabel.length === 2 && result.charCodeAt(result.length - 1) === 65 + index)
+ * @ensures index < 26 || result === `${clusterLabel} ${index + 1}`
  */
 function clusterName(clusterLabel: string, index: int): string {
   return index < 26

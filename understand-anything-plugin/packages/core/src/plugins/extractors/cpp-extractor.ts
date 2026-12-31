@@ -199,11 +199,16 @@ function prototypeKey(funcDecl: TreeSitterNode): string {
     qualifiers.map(node => node.text)]);
 }
 
+/** @ensures owner === "" ? result === name : result === `${owner}::${name}` */
 function memberName(owner: string, name: string): string {
   return owner ? `${owner}::${name}` : name;
 }
 
-/** The path of an include, e.g. "<iostream>" -> "iostream". */
+/**
+ * The path of an include, e.g. "<iostream>" -> "iostream".
+ * @requires text.length >= 2
+ * @ensures !(text.startsWith("<") && text.endsWith(">")) || text === "<" + result + ">"
+ */
 function withoutAngleBrackets(text: string): string {
   return text.replace(/^<|>$/g, "");
 }

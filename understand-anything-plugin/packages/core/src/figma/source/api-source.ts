@@ -2,6 +2,7 @@ import type { FigmaSource, FigmaDocument, FigmaStyles } from "./types.js";
 
 const FIGMA_API = "https://api.figma.com/v1";
 
+/** @ensures result !== "" && urlOrKey.includes(result) */
 export function parseFileKey(urlOrKey: string): string {
   const m = urlOrKey.match(/figma\.com\/(?:file|design)\/([A-Za-z0-9]+)/);
   const key = m ? m[1] : undefined;

@@ -19,11 +19,17 @@ function inside(root: string, target: string): boolean {
   return rel !== "" && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
+/** @ensures result === (Number.isSafeInteger(start) && Number.isSafeInteger(end) && 1 <= start && start <= end) */
 function isLineRange(start: number, end: number): boolean {
   return Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 1 && end >= start;
 }
 
-/** The last line of a snippet, which has at most 45 lines. */
+/**
+ * The last line of a snippet, which has at most 45 lines.
+ * @requires 1 <= start && start <= end && end <= 9007199254740000
+ * @ensures start <= result && result <= end && result - start < 45
+ * @ensures result === end || result - start === 44
+ */
 function lastShownLine(start: int, end: int): int {
   return Math.min(end, start + 44);
 }

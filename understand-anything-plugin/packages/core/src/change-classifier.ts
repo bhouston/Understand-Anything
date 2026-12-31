@@ -79,7 +79,13 @@ export function classifyUpdate(
   };
 }
 
-/** The threshold that makes a full rebuild necessary, or null if the update can be smaller. */
+/**
+ * The threshold that makes a full rebuild necessary, or null if the update can be smaller.
+ * @ensures changedCount <= 30 || (result !== null && result.startsWith(">30 files"))
+ * @ensures !(changedCount <= 30 && totalFiles <= 0) || result === null
+ * @ensures !(totalFiles > 0 && changedCount / totalFiles > 0.5) || (result !== null && result.endsWith(">50% of project"))
+ * @ensures (result === null) === (changedCount <= 30 && !(totalFiles > 0 && changedCount / totalFiles > 0.5))
+ */
 function fullUpdateReason(changedCount: int, totalFiles: number): string | null {
   const triggeredByCount = changedCount > 30;
   const triggeredByPercentage = totalFiles > 0 && changedCount / totalFiles > 0.5;
@@ -139,14 +145,25 @@ function topDirectory(filePath: string): string | null {
   return firstDirectory(dir);
 }
 
-/** The first segment of a directory path, or null for the project folder or an absolute path. */
+/**
+ * The first segment of a directory path, or null for the project folder or an absolute path.
+ * @ensures result === null || (result !== "" && !result.includes("/") && dir.startsWith(result))
+ * @ensures (result === null) === (dir === "." || dir === "" || dir.startsWith("/"))
+ */
 function firstDirectory(dir: string): string | null {
   if (dir === "." || dir === "") return null;
   const segments = dir.split("/");
   return segments[0] || null;
 }
 
-/** Produce a concise human-readable summary of structural changes. */
+/**
+ * Produce a concise human-readable summary of structural changes.
+ * @ensures analysis.newFiles.length === 0 || result.includes(`${analysis.newFiles.length} new`)
+ * @ensures analysis.deletedFiles.length === 0 || result.includes(`${analysis.deletedFiles.length} deleted`)
+ * @ensures analysis.structurallyChangedFiles.length === 0 || result.includes(`${analysis.structurallyChangedFiles.length} modified`)
+ * @ensures analysis.contentChangedFiles.length === 0 || result.includes(`${analysis.contentChangedFiles.length} content changes`)
+ * @ensures (result === "") === (analysis.newFiles.length + analysis.deletedFiles.length + analysis.structurallyChangedFiles.length + analysis.contentChangedFiles.length === 0)
+ */
 function summarizeChanges(analysis: ChangeAnalysis): string {
   const parts: string[] = [];
 

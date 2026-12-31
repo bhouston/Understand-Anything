@@ -1,5 +1,6 @@
 import type { KnowledgeGraph, Layer, TourStep } from "../types.js";
 
+/** @ensures result.startsWith(`  - ${layer.name}: ${layer.description} (nodes: `) && result.endsWith(")") */
 function layerLine(layer: Layer): string {
   return `  - ${layer.name}: ${layer.description} (nodes: ${layer.nodeIds.join(", ")})`;
 }

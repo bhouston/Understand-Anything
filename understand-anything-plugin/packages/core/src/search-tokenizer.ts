@@ -10,6 +10,7 @@ const CJK_STOP_WORDS = new Set([
 ]);
 let cachedSegmenter: Intl.Segmenter | undefined;
 
+/** @ensures !result.includes("\\") */
 export function normalizeIdentifier(value: string): string {
   return value.normalize("NFKC").toLowerCase().replace(/\\/g, "/");
 }

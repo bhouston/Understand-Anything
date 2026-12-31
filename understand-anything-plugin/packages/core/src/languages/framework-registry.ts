@@ -2,7 +2,12 @@ import { FrameworkConfigSchema } from "./types.js";
 import type { FrameworkConfig } from "./types.js";
 import { builtinFrameworkConfigs } from "./frameworks/index.js";
 
-/** True if a path is a manifest file, in any folder. */
+/**
+ * True if a path is a manifest file, in any folder.
+ * @ensures !result || filePath.endsWith(manifestFile)
+ * @ensures filePath !== manifestFile || result
+ * @ensures !result || filePath.length === manifestFile.length || filePath.endsWith("/" + manifestFile)
+ */
 function isManifest(filePath: string, manifestFile: string): boolean {
   return filePath === manifestFile || filePath.endsWith(`/${manifestFile}`);
 }

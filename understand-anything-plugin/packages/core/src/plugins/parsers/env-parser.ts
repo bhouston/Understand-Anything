@@ -1,7 +1,17 @@
 import type { AnalyzerPlugin, StructuralAnalysis, DefinitionInfo } from "../../types.js";
 
+/**
+ * @ensures result.length <= lines.length
+ * @ensures result.every((d) => d.kind === "variable")
+ * @ensures result.every((d) => 1 <= d.lineRange[0] && d.lineRange[0] <= lines.length && d.lineRange[0] === d.lineRange[1])
+ */
 function extractVariables(lines: string[]): DefinitionInfo[] {
   const definitions: DefinitionInfo[] = [];
+  /**
+   * @invariant definitions.length <= i
+   * @invariant definitions.every((d) => d.kind === "variable")
+   * @invariant definitions.every((d) => 1 <= d.lineRange[0] && d.lineRange[0] <= i && d.lineRange[0] === d.lineRange[1])
+   */
   for (const [i, text] of lines.entries()) {
     const line = text.trim();
     if (line.startsWith("#") || line === "") continue;

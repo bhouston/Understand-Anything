@@ -1,6 +1,10 @@
 import type { int } from "@verifyscript/core";
 import type { KnowledgeGraph } from "@understand-anything/core";
 
+/**
+ * @requires 0 <= completed && completed <= expected && expected <= 1000000000
+ * @ensures result.startsWith(`**Analysis completeness:** ${status}; `) && result.endsWith(`/${expected} files completed.`)
+ */
 function completenessLine(status: string, completed: int, expected: int): string {
   return `**Analysis completeness:** ${status}; ${completed}/${expected} files completed.`;
 }

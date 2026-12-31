@@ -1,5 +1,6 @@
 import type { TreeSitterNode as Node } from "./extractors/types.js";
 
+/** @ensures !result || (!text.includes("\\") && !text.includes("`") && !text.startsWith("@") && !text.startsWith("r#")) */
 export function unescaped(text: string): boolean {
   return !text.includes("\\") && !text.includes("`") && !text.startsWith("@")
     && !text.startsWith("r#") && text.normalize("NFKC") === text;

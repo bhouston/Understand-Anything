@@ -58,12 +58,22 @@ interface SimulationForceNode extends SimulationNodeDatum {
  * dedicated layout worker; keeping it DOM-free also makes the algorithm easy
  * to verify in Node-based unit tests.
  */
-/** The simulation steps for a graph: one for each node, from 100 to 300. */
+/**
+ * The simulation steps for a graph: one for each node, from 100 to 300.
+ * @requires nodeCount >= 0
+ * @ensures 100 <= result && result <= 300
+ * @ensures nodeCount < 100 || nodeCount > 300 || result === nodeCount
+ */
 function tickCount(nodeCount: int): int {
   return Math.min(300, Math.max(100, nodeCount));
 }
 
-/** The top or left edge of a node from its center, or 0 without a finite center. */
+/**
+ * The top or left edge of a node from its center, or 0 without a finite center.
+ * @requires 0 <= size && size <= 1e300
+ * @ensures (center !== undefined && Number.isFinite(center)) || result === 0
+ * @ensures center === undefined || !Number.isFinite(center) || result <= center
+ */
 function cornerOf(center: number | undefined, size: number): number {
   return center !== undefined && Number.isFinite(center) ? center - size / 2 : 0;
 }

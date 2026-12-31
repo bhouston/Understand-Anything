@@ -21,6 +21,7 @@ function gitPaths(root: string, args: string[]): string[] {
   return out.split("\0").filter(Boolean);
 }
 
+/** @ensures !base.startsWith("-") && !base.includes("..") */
 function assertPlainRef(base: string): void {
   if (base.startsWith("-") || base.includes("..")) {
     throw new Error(

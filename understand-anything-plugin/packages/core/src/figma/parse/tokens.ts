@@ -5,6 +5,7 @@ const STYLE_KIND: Record<string, NonNullable<FigmaMeta["tokenKind"]>> = {
   FILL: "color", TEXT: "type", EFFECT: "effect", GRID: "grid",
 };
 
+/** @ensures /^[a-z0-9-]*$/.test(result) && !result.startsWith("-") && !result.endsWith("-") */
 function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }

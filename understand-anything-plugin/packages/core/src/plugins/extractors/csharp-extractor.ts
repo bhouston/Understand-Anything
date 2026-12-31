@@ -106,6 +106,11 @@ function extractNamespaceName(node: TreeSitterNode): string | null {
   return nameNode?.text ?? null;
 }
 
+/**
+ * @ensures !(parentNamespace && childNamespace) || result === `${parentNamespace}.${childNamespace}`
+ * @ensures !(parentNamespace && !childNamespace) || result === parentNamespace
+ * @ensures !(parentNamespace === null && childNamespace) || result === childNamespace
+ */
 function joinNamespace(parentNamespace: string | null, childNamespace: string | null): string | undefined {
   if (parentNamespace && childNamespace) return `${parentNamespace}.${childNamespace}`;
   return parentNamespace ?? childNamespace ?? undefined;
@@ -177,6 +182,8 @@ function extractBaseTypes(node: TreeSitterNode): string[] {
 /**
  * Get the last component of a dotted namespace path.
  * e.g. "System.Collections.Generic" -> "Generic"
+ * @ensures path.endsWith(result) && !result.includes(".")
+ * @ensures path.includes(".") || result === path
  */
 function lastComponent(path: string): string {
   const parts = path.split(".");

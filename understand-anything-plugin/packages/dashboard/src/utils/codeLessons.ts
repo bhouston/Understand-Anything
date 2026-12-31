@@ -2,7 +2,11 @@ import type { CodeLessonSection, CodeLessons } from "../../../core/src/types";
 
 const MAX_SECTIONS_PER_FILE = 10;
 
-/** True for the first and the last line of a range, counted from 1. */
+/**
+ * True for the first and the last line of a range, counted from 1.
+ * @ensures !result || (typeof start === "number" && typeof end === "number" && 1 <= start && start <= end)
+ * @ensures !result || (Number.isInteger(start) && Number.isInteger(end))
+ */
 function isLineRange(start: unknown, end: unknown): boolean {
   return (
     typeof start === "number" &&
@@ -14,6 +18,7 @@ function isLineRange(start: unknown, end: unknown): boolean {
   );
 }
 
+/** @ensures !result || (Array.isArray(value) && value.length === 2) */
 function isValidLineRange(value: unknown): value is [number, number] {
   return Array.isArray(value) && value.length === 2 && isLineRange(value[0], value[1]);
 }

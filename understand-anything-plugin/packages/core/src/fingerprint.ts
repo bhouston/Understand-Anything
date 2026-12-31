@@ -285,7 +285,12 @@ export function compareFingerprints(
   };
 }
 
-/** True if a function grew by more than half or lost more than half of its lines. */
+/**
+ * True if a function grew by more than half or lost more than half of its lines.
+ * @requires 0 <= oldLines && oldLines <= 1000000000 && 0 <= newLines && newLines <= 1000000000
+ * @ensures result === (oldLines > 0 && (newLines / oldLines > 1.5 || newLines / oldLines < 0.5))
+ * @ensures oldLines !== newLines || !result
+ */
 function isLargeSizeChange(oldLines: int, newLines: int): boolean {
   if (oldLines <= 0) return false;
   const ratio = newLines / oldLines;
@@ -306,6 +311,10 @@ function groupFunctions(
   return groups;
 }
 
+/**
+ * @ensures result.endsWith(fn.name)
+ * @ensures !fn.owner || result === `${fn.owner}.${fn.name}`
+ */
 function functionLabel(fn: FunctionFingerprint): string {
   return fn.owner ? `${fn.owner}.${fn.name}` : fn.name;
 }

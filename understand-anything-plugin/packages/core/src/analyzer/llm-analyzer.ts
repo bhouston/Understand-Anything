@@ -13,7 +13,10 @@ export interface LLMProjectSummary {
   layers: Array<{ name: string; description: string; filePatterns: string[] }>;
 }
 
-/** Generates a prompt for analyzing a single source file with an LLM. */
+/**
+ * Generates a prompt for analyzing a single source file with an LLM.
+ * @ensures result.includes(content) && result.includes(filePath) && result.includes(projectContext)
+ */
 export function buildFileAnalysisPrompt(
   filePath: string,
   content: string,
@@ -40,7 +43,10 @@ Return a JSON object with the following fields:
 Respond ONLY with the JSON object, no additional text.`;
 }
 
-/** Generates a prompt for creating a project-level summary with an LLM. */
+/**
+ * Generates a prompt for creating a project-level summary with an LLM.
+ * @ensures result.startsWith("You are a code analysis assistant.") && result.endsWith("Respond ONLY with the JSON object, no additional text.")
+ */
 export function buildProjectSummaryPrompt(
   fileList: string[],
   sampleFiles: Array<{ path: string; content: string }>,
@@ -71,7 +77,10 @@ Return a JSON object with the following fields:
 Respond ONLY with the JSON object, no additional text.`;
 }
 
-/** Extracts a JSON block from an LLM response, handling markdown fences. */
+/**
+ * Extracts a JSON block from an LLM response, handling markdown fences.
+ * @ensures result === result.trim()
+ */
 function extractJson(response: string): string {
   // Try to extract from markdown code fences
   const fenceMatch = response.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);

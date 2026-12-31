@@ -60,14 +60,21 @@ function extractReceiverType(receiverNode: TreeSitterNode): string | undefined {
   return undefined;
 }
 
-/** Check if a name is exported in Go (starts with an uppercase letter). */
+/**
+ * Check if a name is exported in Go (starts with an uppercase letter).
+ * @ensures result === (name !== "" && 65 <= name.charCodeAt(0) && name.charCodeAt(0) <= 90)
+ */
 function isExported(name: string): boolean {
   if (name.length === 0) return false;
   const first = name.charCodeAt(0);
   return first >= 65 && first <= 90; // A-Z
 }
 
-/** The last component of an import path, e.g. "net/http" -> "http". */
+/**
+ * The last component of an import path, e.g. "net/http" -> "http".
+ * @ensures source.endsWith(result) && !result.includes("/")
+ * @ensures source.includes("/") || result === source
+ */
 function lastPathComponent(source: string): string {
   const parts = source.split("/");
   return parts[parts.length - 1];

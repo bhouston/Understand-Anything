@@ -95,6 +95,8 @@ export function detectLanguageConcepts(
 /**
  * Get the display name for a language.
  * Uses LanguageConfig if provided, otherwise falls back to capitalization.
+ * @ensures langConfig?.displayName ? result === langConfig.displayName : result.endsWith(language.slice(1))
+ * @ensures result !== "" || language === ""
  */
 export function getLanguageDisplayName(
   language: string,
@@ -109,6 +111,8 @@ export function getLanguageDisplayName(
 /**
  * One relationship of a node, with an arrow that points away from the node or to it.
  * The arrow of an edge that another node is the source of, or that goes both ways, is not checked.
+ * @requires edge.source === nodeId && edge.direction !== "bidirectional"
+ * @ensures result === `  ${edge.direction === "forward" ? "->" : "<-"} ${edge.type} ${edge.target}`
  */
 function relationshipLine(edge: GraphEdge, nodeId: string): string {
   const arrow = edge.direction === "forward" ? "->" : "<-";
@@ -160,7 +164,10 @@ Return a JSON object with the following fields:
 Respond ONLY with the JSON object, no additional text.`;
 }
 
-/** Extracts a JSON block from an LLM response, handling markdown fences. */
+/**
+ * Extracts a JSON block from an LLM response, handling markdown fences.
+ * @ensures result === result.trim()
+ */
 function extractJson(response: string): string {
   const fenceMatch = response.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
   if (fenceMatch) {

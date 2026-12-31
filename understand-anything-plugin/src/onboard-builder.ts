@@ -1,6 +1,12 @@
 import type { KnowledgeGraph } from "@understand-anything/core";
 
-/** One row of the file map. A path or summary with a line break or a "|" breaks the table. */
+/**
+ * One row of the file map. A path or summary with a line break or a "|" breaks the table.
+ * @requires !filePath.includes("\n") && !summary.includes("\n") && !complexity.includes("\n")
+ * @requires !filePath.includes("|") && !summary.includes("|") && !complexity.includes("|")
+ * @ensures !result.includes("\n") && result.startsWith("| ") && result.endsWith(" |")
+ * @ensures result === `| \`${filePath}\` | ${summary} | ${complexity} |`
+ */
 function fileMapRow(filePath: string, summary: string, complexity: string): string {
   return `| \`${filePath}\` | ${summary} | ${complexity} |`;
 }

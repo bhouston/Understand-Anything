@@ -124,6 +124,7 @@ function parseNulDelimitedPaths(output: Buffer): string[] {
   return splitNulDelimited(output.toString("utf8"));
 }
 
+/** @ensures result.every((path) => path !== "" && !path.includes("\0")) */
 function splitNulDelimited(value: string): string[] {
   return value.split("\0").filter((path) => path.length > 0);
 }
@@ -132,6 +133,7 @@ function uniqueSortedPaths(...pathGroups: string[][]): string[] {
   return [...new Set(pathGroups.flat())].sort();
 }
 
+/** @ensures result.lastAnalyzedAt === input.lastAnalyzedAt */
 function optionalAnalysisTime(
   input: GraphFreshnessInput,
 ): Pick<GraphFreshnessInput, "lastAnalyzedAt"> {
@@ -140,6 +142,10 @@ function optionalAnalysisTime(
     : { lastAnalyzedAt: input.lastAnalyzedAt };
 }
 
+/**
+ * @ensures (result === "behind") === graphIsAncestor
+ * @ensures (result === "diverged") === (!graphIsAncestor && !headIsAncestor)
+ */
 function relationOf(graphIsAncestor: boolean, headIsAncestor: boolean): GraphFreshnessRelation {
   return graphIsAncestor ? "behind" : headIsAncestor ? "ahead" : "diverged";
 }
@@ -350,8 +356,10 @@ async function evaluateGraphFreshness(
   }
 }
 
+/** @ensures result.every((file) => file !== "") */
 function parseChangedFiles(lines: string[]): string[] {
   const files: string[] = [];
+  /** @invariant files.length <= _i && files.every((file) => file !== "") */
   for (const [_i, line] of lines.entries()) {
     const file = line.trim();
     if (file.length > 0) files.push(file);

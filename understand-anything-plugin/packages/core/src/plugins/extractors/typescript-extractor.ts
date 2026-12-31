@@ -59,7 +59,10 @@ function extractParams(paramsNode: TreeSitterNode | null): string[] {
   return params;
 }
 
-/** The type in a type annotation, e.g. ": string" -> "string". */
+/**
+ * The type in a type annotation, e.g. ": string" -> "string".
+ * @ensures text.startsWith(":") ? text.includes(result) && !result.startsWith(" ") && !result.endsWith(" ") : result === text
+ */
 function annotatedType(text: string): string {
   return text.startsWith(":") ? text.slice(1).trim() : text;
 }

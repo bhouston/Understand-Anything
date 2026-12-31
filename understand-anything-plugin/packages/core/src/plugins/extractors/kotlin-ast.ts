@@ -7,7 +7,12 @@ export function kotlinIdentifier(node: TreeSitterNode | null | undefined): strin
   return withoutBackticks(node.text);
 }
 
-/** The name in a Kotlin identifier, which can stand in backticks. */
+/**
+ * The name in a Kotlin identifier, which can stand in backticks.
+ * @requires text !== "`"
+ * @ensures !(text.startsWith("`") && text.endsWith("`")) || (text.includes(result) && result.length === text.length - 2)
+ * @ensures (text.startsWith("`") && text.endsWith("`")) || result === text
+ */
 function withoutBackticks(text: string): string {
   return text.startsWith("`") && text.endsWith("`") ? text.slice(1, -1) : text;
 }

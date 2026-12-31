@@ -24,6 +24,9 @@ function ensureDir(projectRoot: string): string {
 /**
  * True if an absolute path is in the project folder.
  * A folder next to the project whose name starts with the name of the project counts too, so the contract excludes it.
+ * @requires projectRoot !== "" && !projectRoot.endsWith("/")
+ * @requires !filePath.startsWith(projectRoot) || filePath === projectRoot || filePath.startsWith(projectRoot + "/")
+ * @ensures result === (filePath === projectRoot || filePath.startsWith(projectRoot + "/"))
  */
 function isInProject(projectRoot: string, filePath: string): boolean {
   const normalRoot = projectRoot.endsWith("/") ? projectRoot : projectRoot + "/";

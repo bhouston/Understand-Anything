@@ -41,6 +41,7 @@ interface RepairResult {
   issues: GraphIssue[];
 }
 
+/** @ensures result.level === level && result.category === category && result.message === message */
 function makeIssue(
   level: GraphIssue["level"],
   category: string,
@@ -49,6 +50,7 @@ function makeIssue(
   return { level, category, message };
 }
 
+/** @ensures !strict */
 function maybeThrow(strict: boolean | undefined, issue: GraphIssue): void {
   if (strict) throw new Error(`[ELK repair] ${issue.level}: ${issue.message}`);
 }

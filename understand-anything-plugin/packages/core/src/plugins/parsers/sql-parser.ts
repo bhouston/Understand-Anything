@@ -33,14 +33,29 @@ function normalizeName(raw: string): string {
     .join(".");
 }
 
-/** The position after the next `closer`, or the end of the text. */
+/**
+ * The position after the next `closer`, or the end of the text.
+ * @requires 0 <= from && from <= content.length
+ * @ensures from <= result && result <= content.length
+ * @ensures content.includes(closer, from) ? result === content.indexOf(closer, from) + closer.length : result === content.length
+ */
 function indexAfter(content: string, closer: string, from: int): int {
   const idx = content.indexOf(closer, from);
   return idx === -1 ? content.length : idx + closer.length;
 }
 
-/** `''` and MySQL's `\'` both stay inside the literal starting at `start`. */
+/**
+ * `''` and MySQL's `\'` both stay inside the literal starting at `start`.
+ * @requires 0 <= start && start < content.length
+ * @ensures start < result && result <= content.length
+ * @ensures result === content.length || content[result - 1] === "'"
+ * @ensures result === content.length || result >= start + 2
+ */
 function stringLiteralEnd(content: string, start: int): int {
+  /**
+   * @invariant start < i && i <= content.length + 1
+   * @decreases content.length + 1 - i
+   */
   for (let i = start + 1; i < content.length; i++) {
     if (content[i] === "\\") {
       i++;
@@ -166,9 +181,13 @@ function routineEnd({ code, terminators, batched }: ScannedSql, start: number): 
   return code.length;
 }
 
-/** The column names in the comma-separated parts of a CREATE TABLE statement, without the constraints. */
+/**
+ * The column names in the comma-separated parts of a CREATE TABLE statement, without the constraints.
+ * @ensures result.length <= lines.length && result.every((name) => name !== "")
+ */
 function columnNames(lines: string[]): string[] {
   const fields: string[] = [];
+  /** @invariant fields.length <= _i && fields.every((name) => name !== "") */
   for (const [_i, line] of lines.entries()) {
     const trimmed = line.trim();
     // Skip constraints
@@ -180,7 +199,12 @@ function columnNames(lines: string[]): string[] {
   return fields;
 }
 
-/** The columns of the CREATE TABLE statement at `startIdx`: column names in the parenthesized block. */
+/**
+ * The columns of the CREATE TABLE statement at `startIdx`: column names in the parenthesized block.
+ * @requires 0 <= startIdx && startIdx <= content.length
+ * @ensures content.slice(startIdx).includes("(") || result.length === 0
+ * @ensures result.every((name) => name !== "")
+ */
 function extractColumns(content: string, startIdx: int): string[] {
   const afterCreate = content.slice(startIdx);
   const openParen = afterCreate.indexOf("(");

@@ -214,9 +214,14 @@ function parseGitignorePatterns(gitignorePath: string): string[] {
   return activePatterns(readFileSync(gitignorePath, "utf-8").split("\n"));
 }
 
-/** The lines that are neither blank nor comments, without the space around them. */
+/**
+ * The lines that are neither blank nor comments, without the space around them.
+ * @ensures result.length <= lines.length
+ * @ensures result.every((pattern) => pattern !== "" && !pattern.startsWith("#"))
+ */
 function activePatterns(lines: string[]): string[] {
   const patterns: string[] = [];
+  /** @invariant patterns.length <= _i && patterns.every((pattern) => pattern !== "" && !pattern.startsWith("#")) */
   for (const [_i, line] of lines.entries()) {
     const pattern = line.trim();
     if (pattern.length > 0 && !pattern.startsWith("#")) patterns.push(pattern);

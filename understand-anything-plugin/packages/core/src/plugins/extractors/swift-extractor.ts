@@ -49,6 +49,7 @@ function collectDescendants(
   return result;
 }
 
+/** @ensures !result.startsWith(" ") && !result.endsWith(" ") */
 function normalizeWhitespace(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
@@ -65,6 +66,7 @@ function declarationKind(node: TreeSitterNode): string | null {
   return null;
 }
 
+/** @ensures result === (modifier === "private" || modifier === "fileprivate") */
 function hidesOutsideFile(modifier: string): boolean {
   return modifier === "private" || modifier === "fileprivate";
 }
@@ -233,6 +235,10 @@ function extractEnumCaseNames(node: TreeSitterNode): string[] {
   return names;
 }
 
+/**
+ * @ensures containerName.endsWith(result)
+ * @ensures containerName.startsWith("extension ") ? containerName === "extension " + result : result === containerName
+ */
 function containerBaseName(containerName: string): string {
   return containerName.startsWith("extension ")
     ? containerName.slice("extension ".length)

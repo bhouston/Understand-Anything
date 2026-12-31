@@ -29,6 +29,9 @@ function atomicWrite(path: string, content: string): void {
   }
 }
 
+/**
+ * @ensures result.length === (journal.version === 2 ? 2 : 3) && result.includes("knowledge-graph.json")
+ */
 function journalNames(journal: Journal): readonly string[] {
   return journal.version === 2 ? [...subdomainNames] : [...names];
 }

@@ -1,9 +1,19 @@
 import type { AnalyzerPlugin, StructuralAnalysis, SectionInfo } from "../../types.js";
 import { toSections, type SectionHeading } from "./sections.js";
 
-/** The [section] and [[array-of-tables]] headers in the order of their lines. */
+/**
+ * The [section] and [[array-of-tables]] headers in the order of their lines.
+ * @ensures result.length <= lines.length
+ * @ensures result.every((h) => 1 <= h.line && h.line <= lines.length && h.level >= 1)
+ * @ensures result.every((h, k) => k + 1 >= result.length || h.line < result[k + 1].line)
+ */
 function findHeaders(lines: string[]): SectionHeading[] {
   const headers: SectionHeading[] = [];
+  /**
+   * @invariant headers.every((h) => 1 <= h.line && h.line <= i && h.level >= 1)
+   * @invariant headers.every((h, k) => k + 1 >= headers.length || h.line < headers[k + 1].line)
+   * @invariant headers.length <= i
+   */
   for (const [i, line] of lines.entries()) {
     // Match [section] and [[array-of-tables]] headers
     const match = line.match(/^\s*\[(\[?)([^\]]+)\]?\]/);
@@ -20,6 +30,7 @@ function findHeaders(lines: string[]): SectionHeading[] {
   return headers;
 }
 
+/** @ensures result.every((s) => s.level >= 1) */
 function extractSections(content: string): SectionInfo[] {
   const lines = content.split("\n");
   const headers = findHeaders(lines);

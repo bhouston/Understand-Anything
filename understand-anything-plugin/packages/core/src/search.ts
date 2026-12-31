@@ -41,10 +41,20 @@ function extractField(node: GraphNode, field: string): string {
 /**
  * Maps a raw score to 0 (perfect) through 1 (worst). Separate exact/prefix tiers
  * preserve symbol ranking and dashboard polarity.
+ * @requires 0 <= rawScore && rawScore <= topScore && topScore <= 1e300
+ * @requires tier === 0 || tier === 1 || tier === 2
+ * @ensures 0 <= result && result <= 1
+ * @ensures tier !== 2 || result === 0
+ * @ensures tier !== 1 || (0.03 <= result && result < 0.2)
+ * @ensures tier !== 0 || result >= 0.2
  */
 function displayScore(rawScore: number, topScore: number, tier: number): number {
   const quality = rawScore / (rawScore + 3);
   const relative = topScore ? rawScore / topScore : 0;
+  /**
+   * @assert 0 <= quality && quality <= 1
+   * @assert 0 <= relative && relative <= 1
+   */
   return tier === 2 ? 0 : tier === 1
     ? 0.03 + 0.15 * (1 - relative * quality)
     : 0.2 + 0.8 * (1 - relative * quality);

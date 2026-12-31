@@ -25,6 +25,11 @@ function truncate(text: string, budget: number): string {
   return budget > 0 ? characters.slice(0, low).join("") + "…" : "";
 }
 
+/**
+ * @requires node.lineRange === undefined || (Number.isSafeInteger(node.lineRange[0]) && Number.isSafeInteger(node.lineRange[1]))
+ * @ensures !node.filePath || result.startsWith(node.filePath)
+ * @ensures node.lineRange !== undefined || result === (node.filePath ?? "")
+ */
 function location(node: GraphNode): string {
   return `${node.filePath ?? ""}${node.lineRange ? `:${node.lineRange[0]}-${node.lineRange[1]}` : ""}`;
 }
@@ -59,11 +64,19 @@ function primary(node: GraphNode, context: ChatContext, fieldBudget = Infinity):
   return lines.join("\n");
 }
 
-/** The tokens that the project header can use: a fifth of the budget, after the reserve. */
+/**
+ * The tokens that the project header can use: a fifth of the budget, after the reserve.
+ * @requires 0 <= reserve && reserve <= budget && budget <= 1000000000
+ * @ensures 0 <= result && result <= budget - reserve && 5 * result <= budget
+ */
 function headerShare(budget: int, reserve: int): int {
   return Math.max(0, Math.min(budget - reserve, Math.floor(budget / 5)));
 }
 
+/**
+ * @ensures (result === "→") === (direction !== "backward" && direction !== "bidirectional")
+ * @ensures (result === "↔") === (direction === "bidirectional")
+ */
 function arrowOf(direction: GraphEdge["direction"]): string {
   return direction === "backward" ? "←" : direction === "bidirectional" ? "↔" : "→";
 }

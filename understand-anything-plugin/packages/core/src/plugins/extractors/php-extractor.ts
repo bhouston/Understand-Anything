@@ -74,6 +74,7 @@ function extractReturnType(node: TreeSitterNode): string | undefined {
  */
 const FILE_SCOPE_CALLER = "<file>";
 
+/** @ensures result === `${prefix}\\${name}` && result.endsWith(name) */
 function qualifiedUseName(prefix: string, name: string): string {
   return prefix + "\\" + name;
 }
@@ -105,6 +106,8 @@ function extractUseName(clause: TreeSitterNode, prefix: string): string {
 /**
  * Extract the last segment (class/interface name) from a fully-qualified name.
  * e.g., "App\Models\User" -> "User"
+ * @ensures fqn.endsWith(result) && !result.includes("\\")
+ * @ensures fqn.includes("\\") || result === fqn
  */
 function lastSegment(fqn: string): string {
   const parts = fqn.split("\\");

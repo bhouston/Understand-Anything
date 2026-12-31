@@ -24,6 +24,7 @@ function formatChatPrompt(context: ChatContext, query: string): string {
   return joinPrompt(formatContextForPrompt(context), query);
 }
 
+/** @ensures result.includes(formattedContext) && result.endsWith(`**User question:** ${query}`) */
 function joinPrompt(formattedContext: string, query: string): string {
   return [
     "You are a knowledgeable assistant that answers questions about a software codebase.",

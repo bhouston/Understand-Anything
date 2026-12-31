@@ -23,6 +23,11 @@ export interface QueryRequest {
   writeOverlay?: boolean;
 }
 
+/**
+ * @requires !Number.isNaN(min) && !Number.isNaN(max)
+ * @ensures Number.isSafeInteger(result) && min <= result && result <= max
+ * @ensures result === (value === undefined ? defaultValue : value)
+ */
 function count(value: number | undefined, defaultValue: number, min: number, max: number, name: string): number {
   const result = value ?? defaultValue;
   if (!Number.isSafeInteger(result) || result < min || result > max) throw new RangeError(`${name} must be an integer from ${min} to ${max}`);

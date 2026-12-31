@@ -60,7 +60,11 @@ const KIND_TO_NODE_TYPE: Record<string, GraphNode["type"]> = {
   output: "config",
 };
 
-/** The node type of a definition kind, or undefined for an unknown kind. */
+/**
+ * The node type of a definition kind, or undefined for an unknown kind.
+ * @requires Object.hasOwn(KIND_TO_NODE_TYPE, kind) || !(kind in KIND_TO_NODE_TYPE)
+ * @ensures (result === undefined) === !Object.hasOwn(KIND_TO_NODE_TYPE, kind)
+ */
 function nodeTypeOfKind(kind: string): GraphNode["type"] | undefined {
   return KIND_TO_NODE_TYPE[kind];
 }
@@ -85,6 +89,7 @@ export class GraphBuilder {
     return this.languageRegistry.getForFile(filePath)?.id ?? "unknown";
   }
 
+  /** @ensures filePath.endsWith(result) && !result.includes("/") */
   private static basename(filePath: string): string {
     return filePath.split("/").pop() ?? filePath;
   }

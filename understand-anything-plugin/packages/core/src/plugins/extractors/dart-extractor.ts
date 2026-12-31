@@ -8,6 +8,7 @@ import { findChild, findChildren, getStringValue } from "./base-extractor.js";
  * Dart's visibility rule is name-based and the INVERSE of Kotlin's: names
  * starting with `_` are library-private, everything else is exported. There
  * is no `public` / `private` keyword to inspect — only the leading character.
+ * @ensures name.includes("_") || result
  */
 function isExported(name: string): boolean {
   const parts = name.split(".");
@@ -208,6 +209,11 @@ function constructorName(sig: TreeSitterNode): string | null {
   return qualifiedName(ids.map(id => id.text));
 }
 
+/**
+ * @ensures (result === null) === (parts.length === 0)
+ * @ensures parts.length !== 1 || result === parts[0]
+ * @ensures parts.length < 2 || result === `${parts[0]}.${parts[1]}`
+ */
 function qualifiedName(parts: readonly string[]): string | null {
   if (parts.length === 0) return null;
   if (parts.length === 1) return parts[0];

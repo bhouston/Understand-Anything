@@ -27,11 +27,17 @@ const TYPE_TO_PREFIX: Record<string, string> = {
 /**
  * Strips all non-valid prefixes from an ID, returning the bare path
  * and the first valid prefix found (if any).
+ * @ensures id.endsWith(result.path)
+ * @ensures result.prefix === null || id.includes(":")
  */
 function stripToValidPrefix(id: string): { prefix: string | null; path: string } {
   let start = 0;
 
   // Peel off colon-separated segments until we find a valid prefix or run out
+  /**
+   * @invariant 0 <= start && start <= id.length
+   * @decreases id.length - start
+   */
   while (true) {
     const colonIdx = id.indexOf(":", start);
     if (colonIdx <= start) break;
@@ -59,6 +65,9 @@ function stripToValidPrefix(id: string): { prefix: string | null; path: string }
  * Normalizes a node ID to the canonical `type:path` format.
  * Handles: double-prefixed IDs, project-name-prefixed IDs, bare paths.
  * Idempotent — correct IDs pass through unchanged.
+ * @requires Object.hasOwn(TYPE_TO_PREFIX, node.type) || !(node.type in TYPE_TO_PREFIX)
+ * @ensures (result === "") === (id.trim() === "")
+ * @ensures !(node.type === "step" && node.filePath) || result === "" || result.includes(node.filePath)
  */
 export function normalizeNodeId(
   id: string,
@@ -129,6 +138,10 @@ const COMPLEXITY_STRING_MAP: Record<string, string> = {
 /**
  * The complexity that an alias stands for, "moderate" for unknown words.
  * The table inherits "constructor" and the other names of Object.prototype, for which it gives no complexity.
+ * @requires Object.hasOwn(COMPLEXITY_STRING_MAP, alias) || !(alias in COMPLEXITY_STRING_MAP)
+ * @ensures result === "simple" || result === "moderate" || result === "complex"
+ * @ensures alias !== "low" || result === "simple"
+ * @ensures alias !== "high" || result === "complex"
  */
 function complexityOfAlias(alias: string): "simple" | "moderate" | "complex" {
   const aliased = COMPLEXITY_STRING_MAP[alias];
@@ -139,6 +152,10 @@ function complexityOfAlias(alias: string): "simple" | "moderate" | "complex" {
 /**
  * Normalizes a complexity value to one of "simple" | "moderate" | "complex".
  * Handles both string aliases and numeric scales — defaults to "moderate".
+ * @requires typeof value !== "string" || Object.hasOwn(COMPLEXITY_STRING_MAP, value.toLowerCase().trim()) || !(value.toLowerCase().trim() in COMPLEXITY_STRING_MAP)
+ * @ensures result === "simple" || result === "moderate" || result === "complex"
+ * @ensures typeof value !== "number" || !(value >= 1 && value <= 3) || result === "simple"
+ * @ensures typeof value !== "number" || !(value > 6 && Number.isFinite(value)) || result === "complex"
  */
 export function normalizeComplexity(
   value: unknown,
@@ -188,12 +205,22 @@ const PREFIX_TO_TYPE: Record<string, string> = {
   domain: "domain", flow: "flow", step: "step",
 };
 
-/** The table inherits "constructor" and the other names of Object.prototype, for which it gives no type. */
+/**
+ * The table inherits "constructor" and the other names of Object.prototype, for which it gives no type.
+ * @requires Object.hasOwn(PREFIX_TO_TYPE, prefix) || !(prefix in PREFIX_TO_TYPE)
+ * @ensures prefix !== "func" || result === "function"
+ * @ensures prefix in PREFIX_TO_TYPE || result === "file"
+ */
 function typeOfPrefix(prefix: string): string {
   return prefix in PREFIX_TO_TYPE ? PREFIX_TO_TYPE[prefix] : "file";
 }
 
-/** Infer node type from an ID's prefix (e.g. "step:foo" → "step"). Falls back to "file". */
+/**
+ * Infer node type from an ID's prefix (e.g. "step:foo" → "step"). Falls back to "file".
+ * @requires Object.hasOwn(PREFIX_TO_TYPE, id.split(":")[0]) || !(id.split(":")[0] in PREFIX_TO_TYPE)
+ * @ensures id.includes(":") || result === "file"
+ * @ensures !id.startsWith("func:") || result === "function"
+ */
 function inferTypeFromId(id: string): string {
   const colonIdx = id.indexOf(":");
   if (colonIdx > 0) {

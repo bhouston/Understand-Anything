@@ -56,21 +56,38 @@ const EDGE_WEIGHTS: Record<EdgeType, number> = {
   variant_of: 0.35, uses_token: 0.35,
 };
 
-/** The score of a provider's result, from 0 for the first result towards 1. */
+/**
+ * The score of a provider's result, from 0 for the first result towards 1.
+ * @requires 0 <= rank && rank <= 1000000000
+ * @ensures 0 <= result && result <= 1 && (rank !== 0 || result === 0)
+ */
 function scoreOfRank(rank: int): number {
   return 1 - 1 / (rank + 1);
 }
 
+/** @ensures Number.isSafeInteger(value) && value >= 0 */
 function assertCount(value: number, field: string): void {
   if (!Number.isSafeInteger(value) || value < 0) throw new RangeError(`${field} must be a non-negative safe integer`);
 }
 
-/** True if the relation can be followed away from the node. */
+/**
+ * True if the relation can be followed away from the node.
+ * @ensures !(id === source && direction === "forward") || result
+ * @ensures !(id === target && direction === "backward") || result
+ * @ensures !((id === source || id === target) && direction === "bidirectional") || result
+ * @ensures id === source || id === target || !result
+ */
 function flowsFrom(id: string, source: string, target: string, direction: GraphEdge["direction"]): boolean {
   return (id === source && direction !== "backward") || (id === target && direction !== "forward");
 }
 
-/** True if the relation can be followed to the node. */
+/**
+ * True if the relation can be followed to the node.
+ * @ensures !(id === target && direction === "forward") || result
+ * @ensures !(id === source && direction === "backward") || result
+ * @ensures !((id === source || id === target) && direction === "bidirectional") || result
+ * @ensures id === source || id === target || !result
+ */
 function flowsTo(id: string, source: string, target: string, direction: GraphEdge["direction"]): boolean {
   return (id === target && direction !== "backward") || (id === source && direction !== "forward");
 }

@@ -17,7 +17,11 @@ export interface ExplainContext {
   candidates: GraphNode[];
 }
 
-/** The file and the name in a path such as "src/auth.ts:login", or null for another path. */
+/**
+ * The file and the name in a path such as "src/auth.ts:login", or null for another path.
+ * @ensures result === null || (result.filePath !== "" && result.filePath.length + result.name.length + 1 === path.length)
+ * @ensures (result === null) === (path.lastIndexOf(":") <= 0 || path.includes("://"))
+ */
 function symbolPath(path: string): { filePath: string; name: string } | null {
   const colonIdx = path.lastIndexOf(":");
   if (colonIdx <= 0 || path.includes("://")) return null;

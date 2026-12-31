@@ -111,7 +111,10 @@ export function startForceLayoutTask(
   };
 }
 
-/** Cheap, non-blocking fallback used only if Worker startup/execution fails. */
+/**
+ * Cheap, non-blocking fallback used only if Worker startup/execution fails.
+ * @ensures result.length === nodes.length && result.every((p, i) => p.id === nodes[i].id)
+ */
 export function createFallbackGrid(
   nodes: ForceLayoutNode[],
 ): ForceLayoutPosition[] {

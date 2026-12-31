@@ -72,6 +72,8 @@ function extractScopedIdentifierPath(node: TreeSitterNode): string {
 /**
  * Get the last component of a dotted import path.
  * e.g. "java.util.List" -> "List"
+ * @ensures path.endsWith(result) && !result.includes(".")
+ * @ensures path.includes(".") || result === path
  */
 function lastComponent(path: string): string {
   const parts = path.split(".");
