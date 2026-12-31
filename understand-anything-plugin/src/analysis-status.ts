@@ -1,9 +1,14 @@
+import type { int } from "@verifyscript/core";
 import type { KnowledgeGraph } from "@understand-anything/core";
+
+function completenessLine(status: string, completed: int, expected: int): string {
+  return `**Analysis completeness:** ${status}; ${completed}/${expected} files completed.`;
+}
 
 export function analysisSummary(graph: KnowledgeGraph): string {
   const report = graph.analysis;
   if (!report) return '**Analysis completeness:** unknown (this graph has no completion report).';
-  const lines = [`**Analysis completeness:** ${report.status}; ${report.completedFiles.length}/${report.expectedFiles.length} files completed.`];
+  const lines = [completenessLine(report.status, report.completedFiles.length, report.expectedFiles.length)];
   for (const failure of report.failures) {
     lines.push(`- ${failure.stage}${failure.filePath ? ` (${failure.filePath})` : ''}: ${failure.message}`);
   }

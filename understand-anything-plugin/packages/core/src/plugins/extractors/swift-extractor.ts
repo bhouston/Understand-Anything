@@ -65,14 +65,17 @@ function declarationKind(node: TreeSitterNode): string | null {
   return null;
 }
 
+function hidesOutsideFile(modifier: string): boolean {
+  return modifier === "private" || modifier === "fileprivate";
+}
+
 function isPrivateOrFileprivate(node: TreeSitterNode): boolean {
   const modifiers = findChild(node, "modifiers");
   if (!modifiers) return false;
 
   for (const modifier of namedChildren(modifiers)) {
     if (modifier.type !== "visibility_modifier") continue;
-    const normalized = normalizeWhitespace(modifier.text);
-    if (normalized === "private" || normalized === "fileprivate") return true;
+    if (hidesOutsideFile(normalizeWhitespace(modifier.text))) return true;
   }
 
   return false;

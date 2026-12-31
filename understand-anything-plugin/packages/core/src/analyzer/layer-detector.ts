@@ -66,11 +66,17 @@ const LAYER_PATTERNS: Array<{ patterns: string[]; layerName: string; description
   },
 ];
 
-/**
- * Convert a layer name to a kebab-case layer ID.
- */
+/** Convert a layer name to a kebab-case layer ID. */
 function toLayerId(name: string): string {
   return `layer:${name.toLowerCase().replace(/\s+/g, "-")}`;
+}
+
+/**
+ * True if a directory segment is a pattern or its plural.
+ * A pattern that ends in "y" has another plural ("entity", "entities"), which is not found.
+ */
+function isPatternSegment(segment: string, pattern: string): boolean {
+  return segment === pattern || segment === pattern + "s";
 }
 
 /**
@@ -86,7 +92,7 @@ function matchFileToLayer(filePath: string): string | null {
     for (const segment of segments) {
       // Check if any directory segment matches a pattern (plural forms too)
       for (const pattern of patterns) {
-        if (segment === pattern || segment === pattern + "s") {
+        if (isPatternSegment(segment, pattern)) {
           return layerName;
         }
       }

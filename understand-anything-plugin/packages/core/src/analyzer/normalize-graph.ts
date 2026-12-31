@@ -29,31 +29,30 @@ const TYPE_TO_PREFIX: Record<string, string> = {
  * and the first valid prefix found (if any).
  */
 function stripToValidPrefix(id: string): { prefix: string | null; path: string } {
-  let remaining = id;
+  let start = 0;
 
   // Peel off colon-separated segments until we find a valid prefix or run out
   while (true) {
-    const colonIdx = remaining.indexOf(":");
-    if (colonIdx <= 0) break;
+    const colonIdx = id.indexOf(":", start);
+    if (colonIdx <= start) break;
 
-    const segment = remaining.slice(0, colonIdx);
+    const segment = id.slice(start, colonIdx);
     if (VALID_PREFIXES.has(segment)) {
       // Check for double valid prefix (e.g., "file:file:src/foo.ts")
-      const rest = remaining.slice(colonIdx + 1);
-      const innerColonIdx = rest.indexOf(":");
-      if (innerColonIdx > 0 && VALID_PREFIXES.has(rest.slice(0, innerColonIdx))) {
+      const innerColonIdx = id.indexOf(":", colonIdx + 1);
+      if (innerColonIdx > colonIdx + 1 && VALID_PREFIXES.has(id.slice(colonIdx + 1, innerColonIdx))) {
         // Double-prefixed — skip the outer, recurse on inner
-        remaining = rest;
+        start = colonIdx + 1;
         continue;
       }
-      return { prefix: segment, path: rest };
+      return { prefix: segment, path: id.slice(colonIdx + 1) };
     }
 
     // Not a valid prefix — strip it and continue
-    remaining = remaining.slice(colonIdx + 1);
+    start = colonIdx + 1;
   }
 
-  return { prefix: null, path: remaining };
+  return { prefix: null, path: id.slice(start) };
 }
 
 /**
@@ -128,6 +127,16 @@ const COMPLEXITY_STRING_MAP: Record<string, string> = {
 };
 
 /**
+ * The complexity that an alias stands for, "moderate" for unknown words.
+ * The table inherits "constructor" and the other names of Object.prototype, for which it gives no complexity.
+ */
+function complexityOfAlias(alias: string): "simple" | "moderate" | "complex" {
+  const aliased = COMPLEXITY_STRING_MAP[alias];
+  if (aliased) return aliased as "simple" | "moderate" | "complex";
+  return "moderate";
+}
+
+/**
  * Normalizes a complexity value to one of "simple" | "moderate" | "complex".
  * Handles both string aliases and numeric scales — defaults to "moderate".
  */
@@ -137,9 +146,7 @@ export function normalizeComplexity(
   if (typeof value === "string") {
     const lower = value.toLowerCase().trim();
     if (VALID_COMPLEXITIES.has(lower)) return lower as "simple" | "moderate" | "complex";
-    const aliased = COMPLEXITY_STRING_MAP[lower];
-    if (aliased) return aliased as "simple" | "moderate" | "complex";
-    return "moderate";
+    return complexityOfAlias(lower);
   }
 
   if (typeof value === "number" && Number.isFinite(value) && value >= 1) {
@@ -181,12 +188,16 @@ const PREFIX_TO_TYPE: Record<string, string> = {
   domain: "domain", flow: "flow", step: "step",
 };
 
+/** The table inherits "constructor" and the other names of Object.prototype, for which it gives no type. */
+function typeOfPrefix(prefix: string): string {
+  return prefix in PREFIX_TO_TYPE ? PREFIX_TO_TYPE[prefix] : "file";
+}
+
 /** Infer node type from an ID's prefix (e.g. "step:foo" → "step"). Falls back to "file". */
 function inferTypeFromId(id: string): string {
   const colonIdx = id.indexOf(":");
   if (colonIdx > 0) {
-    const prefix = id.slice(0, colonIdx);
-    if (prefix in PREFIX_TO_TYPE) return PREFIX_TO_TYPE[prefix];
+    return typeOfPrefix(id.slice(0, colonIdx));
   }
   return "file";
 }

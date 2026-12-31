@@ -1,4 +1,5 @@
 import { dirname } from "node:path";
+import type { int } from "@verifyscript/core";
 import type { ChangeAnalysis } from "./fingerprint.js";
 
 export interface UpdateDecision {
@@ -38,15 +39,8 @@ export function classifyUpdate(
     };
   }
 
-  const triggeredByCount = changedCount > 30;
-  const triggeredByPercentage = totalFilesInGraph > 0 && changedCount / totalFilesInGraph > 0.5;
-  if (triggeredByCount || triggeredByPercentage) {
-    const thresholdReason =
-      triggeredByCount && triggeredByPercentage
-        ? ">30 files and >50% of project"
-        : triggeredByCount
-          ? ">30 files"
-          : ">50% of project";
+  const thresholdReason = fullUpdateReason(changedCount, totalFilesInGraph);
+  if (thresholdReason !== null) {
     return {
       action: "FULL_UPDATE",
       filesToReanalyze,
@@ -83,6 +77,15 @@ export function classifyUpdate(
     rerunTour: false,
     reason: `${changedCount} file(s) require analysis: ${summarizeChanges(analysis)}`,
   };
+}
+
+/** The threshold that makes a full rebuild necessary, or null if the update can be smaller. */
+function fullUpdateReason(changedCount: int, totalFiles: number): string | null {
+  const triggeredByCount = changedCount > 30;
+  const triggeredByPercentage = totalFiles > 0 && changedCount / totalFiles > 0.5;
+  if (triggeredByCount && triggeredByPercentage) return ">30 files and >50% of project";
+  if (triggeredByCount) return ">30 files";
+  return triggeredByPercentage ? ">50% of project" : null;
 }
 
 /**
@@ -133,14 +136,17 @@ function topDirectories(files: Iterable<string>): Set<string> {
  */
 function topDirectory(filePath: string): string | null {
   const dir = dirname(filePath);
+  return firstDirectory(dir);
+}
+
+/** The first segment of a directory path, or null for the project folder or an absolute path. */
+function firstDirectory(dir: string): string | null {
   if (dir === "." || dir === "") return null;
   const segments = dir.split("/");
   return segments[0] || null;
 }
 
-/**
- * Produce a concise human-readable summary of structural changes.
- */
+/** Produce a concise human-readable summary of structural changes. */
 function summarizeChanges(analysis: ChangeAnalysis): string {
   const parts: string[] = [];
 

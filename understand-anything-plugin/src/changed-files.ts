@@ -21,6 +21,14 @@ function gitPaths(root: string, args: string[]): string[] {
   return out.split("\0").filter(Boolean);
 }
 
+function assertPlainRef(base: string): void {
+  if (base.startsWith("-") || base.includes("..")) {
+    throw new Error(
+      `Invalid base ref "${base}" — must be a plain ref like 'main' or 'HEAD~3' (no leading '-', and '...' is added by the tool).`,
+    );
+  }
+}
+
 /**
  * Changed files relative to the project root, which may be a subdirectory of
  * a larger git worktree. `--relative` makes `git diff` report paths relative
@@ -32,11 +40,7 @@ export function changedFiles(root: string, { staged, base }: { staged?: boolean;
   // Reject option-shaped refs: a leading "-" would make git parse the value
   // as a flag (e.g. --output=<file> writes the diff somewhere unexpected).
   // --end-of-options additionally stops revision parsing of flag-like input.
-  if (base && (base.startsWith("-") || base.includes(".."))) {
-    throw new Error(
-      `Invalid base ref "${base}" — must be a plain ref like 'main' or 'HEAD~3' (no leading '-', and '...' is added by the tool).`,
-    );
-  }
+  if (base) assertPlainRef(base);
 
   const diff = ["diff", "--name-only", "--no-renames", "-z", "--relative"];
   const files = gitPaths(

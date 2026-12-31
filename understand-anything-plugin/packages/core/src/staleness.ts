@@ -121,12 +121,11 @@ function parseScalar(output: Buffer): string {
 }
 
 function parseNulDelimitedPaths(output: Buffer): string[] {
-  const value = output.toString("utf8");
-  if (value.length === 0) return [];
+  return splitNulDelimited(output.toString("utf8"));
+}
 
-  const paths = value.split("\0");
-  if (paths.at(-1) === "") paths.pop();
-  return paths.filter((path) => path.length > 0);
+function splitNulDelimited(value: string): string[] {
+  return value.split("\0").filter((path) => path.length > 0);
 }
 
 function uniqueSortedPaths(...pathGroups: string[][]): string[] {
@@ -139,6 +138,10 @@ function optionalAnalysisTime(
   return input.lastAnalyzedAt === undefined
     ? {}
     : { lastAnalyzedAt: input.lastAnalyzedAt };
+}
+
+function relationOf(graphIsAncestor: boolean, headIsAncestor: boolean): GraphFreshnessRelation {
+  return graphIsAncestor ? "behind" : headIsAncestor ? "ahead" : "diverged";
 }
 
 function unknownReason(error: unknown, fallback: GraphFreshnessUnknownReason) {
@@ -319,11 +322,7 @@ async function evaluateGraphFreshness(
       throw new GitCommandError(null, false);
     }
 
-    const relation: GraphFreshnessRelation = graphIsAncestor
-      ? "behind"
-      : headIsAncestor
-        ? "ahead"
-        : "diverged";
+    const relation = relationOf(graphIsAncestor, headIsAncestor);
     const changedFiles = uniqueSortedPaths(
       committedFiles,
       snapshot.dirtyFiles,
@@ -351,11 +350,13 @@ async function evaluateGraphFreshness(
   }
 }
 
-function parseChangedFiles(output: string): string[] {
-  return output
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+function parseChangedFiles(lines: string[]): string[] {
+  const files: string[] = [];
+  for (const [_i, line] of lines.entries()) {
+    const file = line.trim();
+    if (file.length > 0) files.push(file);
+  }
+  return files;
 }
 
 /**
@@ -377,7 +378,7 @@ export function getChangedFiles(
       ["diff", "--name-only", "--end-of-options", `${commit}..HEAD`, "--"],
       { cwd: projectDir, encoding: "utf-8" },
     );
-    return parseChangedFiles(output);
+    return parseChangedFiles(output.split("\n"));
   } catch {
     return [];
   }

@@ -23,7 +23,8 @@ export function mergeDesignGraph(
     for (const patch of a.nodes ?? []) {
       const base = byId.get(patch.id);
       if (!base) continue;
-      if (patch.summary) base.summary = patch.summary;
+      const { summary } = patch;
+      if (summary) base.summary = summary;
       if (patch.tags && patch.tags.length) base.tags = patch.tags;
     }
     for (const e of a.edges ?? []) edges.push(e);

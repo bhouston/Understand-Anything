@@ -4,7 +4,8 @@ const FIGMA_API = "https://api.figma.com/v1";
 
 export function parseFileKey(urlOrKey: string): string {
   const m = urlOrKey.match(/figma\.com\/(?:file|design)\/([A-Za-z0-9]+)/);
-  if (m) return m[1];
+  const key = m ? m[1] : undefined;
+  if (key) return key;
   if (/^[A-Za-z0-9]+$/.test(urlOrKey.trim())) return urlOrKey.trim();
   throw new Error(`Could not parse a Figma file key from: ${urlOrKey}`);
 }

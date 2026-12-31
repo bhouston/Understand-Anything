@@ -1,5 +1,5 @@
 import type { Edge } from "@xyflow/react";
-import type { KnowledgeGraph } from "@understand-anything/core/types";
+import type { KnowledgeGraph } from "../../../core/src/types";
 import type { CustomFlowNode } from "../components/CustomNode";
 import { NODE_HEIGHT, NODE_WIDTH } from "./layout";
 

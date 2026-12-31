@@ -2,6 +2,11 @@ import { FrameworkConfigSchema } from "./types.js";
 import type { FrameworkConfig } from "./types.js";
 import { builtinFrameworkConfigs } from "./frameworks/index.js";
 
+/** True if a path is a manifest file, in any folder. */
+function isManifest(filePath: string, manifestFile: string): boolean {
+  return filePath === manifestFile || filePath.endsWith(`/${manifestFile}`);
+}
+
 /**
  * Registry for framework configurations. Provides detection of frameworks
  * from manifest file contents and lookup by id or language.
@@ -52,7 +57,7 @@ export class FrameworkRegistry {
       for (const manifestFile of config.manifestFiles) {
         // Match manifest entries by filename (basename match)
         const content = Object.entries(manifests).find(
-          ([key]) => key === manifestFile || key.endsWith(`/${manifestFile}`),
+          ([key]) => isManifest(key, manifestFile),
         )?.[1];
 
         if (!content) continue;

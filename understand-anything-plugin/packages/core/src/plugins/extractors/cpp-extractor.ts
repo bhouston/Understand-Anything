@@ -199,6 +199,15 @@ function prototypeKey(funcDecl: TreeSitterNode): string {
     qualifiers.map(node => node.text)]);
 }
 
+function memberName(owner: string, name: string): string {
+  return owner ? `${owner}::${name}` : name;
+}
+
+/** The path of an include, e.g. "<iostream>" -> "iostream". */
+function withoutAngleBrackets(text: string): string {
+  return text.replace(/^<|>$/g, "");
+}
+
 /**
  * C/C++ extractor for tree-sitter structural analysis and call graph extraction.
  *
@@ -273,7 +282,7 @@ export class CppExtractor implements LanguageExtractor {
           const enclosingType =
             isInlineFriendFunction(node) ? "" : ownerStack.at(-1) ?? "";
           const owner = info.qualifier ?? enclosingType;
-          functionStack.push(owner ? `${owner}::${info.name}` : info.name);
+          functionStack.push(memberName(owner, info.name));
           pushedName = true;
         }
       }
@@ -464,7 +473,7 @@ export class CppExtractor implements LanguageExtractor {
     let source: string;
     if (pathNode.type === "system_lib_string") {
       // Strip angle brackets: <iostream> -> iostream
-      source = pathNode.text.replace(/^<|>$/g, "");
+      source = withoutAngleBrackets(pathNode.text);
     } else if (pathNode.type === "string_literal") {
       // Extract content from string: "myfile.h" -> myfile.h
       const content = findChild(pathNode, "string_content");

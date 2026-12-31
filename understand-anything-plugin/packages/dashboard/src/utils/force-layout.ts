@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import {
   forceCenter,
   forceCollide,
@@ -57,6 +58,16 @@ interface SimulationForceNode extends SimulationNodeDatum {
  * dedicated layout worker; keeping it DOM-free also makes the algorithm easy
  * to verify in Node-based unit tests.
  */
+/** The simulation steps for a graph: one for each node, from 100 to 300. */
+function tickCount(nodeCount: int): int {
+  return Math.min(300, Math.max(100, nodeCount));
+}
+
+/** The top or left edge of a node from its center, or 0 without a finite center. */
+function cornerOf(center: number | undefined, size: number): number {
+  return center !== undefined && Number.isFinite(center) ? center - size / 2 : 0;
+}
+
 export function computeForceLayout(
   nodes: ForceLayoutNode[],
   edges: ForceLayoutEdge[],
@@ -123,12 +134,12 @@ export function computeForceLayout(
     );
   }
 
-  simulation.tick(Math.min(300, Math.max(100, nodes.length)));
+  simulation.tick(tickCount(nodes.length));
   simulation.stop();
 
   return simulationNodes.map((node) => ({
     id: node.id,
-    x: Number.isFinite(node.x) ? (node.x ?? 0) - node.width / 2 : 0,
-    y: Number.isFinite(node.y) ? (node.y ?? 0) - node.height / 2 : 0,
+    x: cornerOf(node.x, node.width),
+    y: cornerOf(node.y, node.height),
   }));
 }

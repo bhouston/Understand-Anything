@@ -211,11 +211,17 @@ const TEST_PATTERN_GROUPS: Array<{ label: string; patterns: string[] }> = [
  */
 function parseGitignorePatterns(gitignorePath: string): string[] {
   if (!existsSync(gitignorePath)) return [];
-  const content = readFileSync(gitignorePath, "utf-8");
-  return content
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith("#"));
+  return activePatterns(readFileSync(gitignorePath, "utf-8").split("\n"));
+}
+
+/** The lines that are neither blank nor comments, without the space around them. */
+function activePatterns(lines: string[]): string[] {
+  const patterns: string[] = [];
+  for (const [_i, line] of lines.entries()) {
+    const pattern = line.trim();
+    if (pattern.length > 0 && !pattern.startsWith("#")) patterns.push(pattern);
+  }
+  return patterns;
 }
 
 /**

@@ -1,4 +1,5 @@
-import type { GraphNode } from "@understand-anything/core/types";
+import type { int } from "@verifyscript/core";
+import type { GraphEdge, GraphNode } from "../packages/core/dist/types.js";
 import type { ChatContext } from "./context-builder.js";
 
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
@@ -58,6 +59,15 @@ function primary(node: GraphNode, context: ChatContext, fieldBudget = Infinity):
   return lines.join("\n");
 }
 
+/** The tokens that the project header can use: a fifth of the budget, after the reserve. */
+function headerShare(budget: int, reserve: int): int {
+  return Math.max(0, Math.min(budget - reserve, Math.floor(budget / 5)));
+}
+
+function arrowOf(direction: GraphEdge["direction"]): string {
+  return direction === "backward" ? "←" : direction === "bidirectional" ? "↔" : "→";
+}
+
 /** The budget covers all formatted context, including headings and omission notes. */
 export function formatContextForPrompt(context: ChatContext, options: { maxTokens?: number } = {}): string {
   const budget = options.maxTokens ?? context.maxTokens ?? 3500;
@@ -73,7 +83,7 @@ export function formatContextForPrompt(context: ChatContext, options: { maxToken
     return true;
   };
   const header = `# Project: ${context.projectName}\n\n${context.projectDescription}\n\n**Languages:** ${context.languages.join(", ")}\n**Frameworks:** ${context.frameworks.join(", ")}`;
-  const headerBudget = Math.max(0, Math.min(budget - reserve, Math.floor(budget / 5)));
+  const headerBudget = headerShare(budget, reserve);
   const clippedHeader = truncate(header, headerBudget);
   if (clippedHeader !== header) omitted = true;
   if (clippedHeader) add(clippedHeader);
@@ -126,7 +136,7 @@ export function formatContextForPrompt(context: ChatContext, options: { maxToken
   if (edges.length && add("## Relationships")) {
     const names = new Map(context.relevantNodes.map((node) => [node.id, node.name]));
     for (const edge of edges) {
-      const arrow = edge.direction === "backward" ? "←" : edge.direction === "bidirectional" ? "↔" : "→";
+      const arrow = arrowOf(edge.direction);
       const line = `- ${names.get(edge.source)} ${arrow} ${names.get(edge.target)} (${edge.type}, ${edge.direction})${edge.description ? `: ${edge.description}` : ""}`;
       if (!add(line)) break;
     }

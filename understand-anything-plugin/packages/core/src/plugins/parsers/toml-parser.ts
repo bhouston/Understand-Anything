@@ -1,4 +1,30 @@
 import type { AnalyzerPlugin, StructuralAnalysis, SectionInfo } from "../../types.js";
+import { toSections, type SectionHeading } from "./sections.js";
+
+/** The [section] and [[array-of-tables]] headers in the order of their lines. */
+function findHeaders(lines: string[]): SectionHeading[] {
+  const headers: SectionHeading[] = [];
+  for (const [i, line] of lines.entries()) {
+    // Match [section] and [[array-of-tables]] headers
+    const match = line.match(/^\s*\[(\[?)([^\]]+)\]?\]/);
+    if (match) {
+      const isArray = match[1] === "[";
+      const name = (match[2] ?? "").trim();
+      headers.push({
+        name: isArray ? `[[${name}]]` : name,
+        level: name.split(".").length,
+        line: i + 1,
+      });
+    }
+  }
+  return headers;
+}
+
+function extractSections(content: string): SectionInfo[] {
+  const lines = content.split("\n");
+  const headers = findHeaders(lines);
+  return toSections(headers, lines.length);
+}
 
 /**
  * Parses TOML files to extract section headers ([section] and [[array-of-tables]]).
@@ -10,7 +36,7 @@ export class TOMLParser implements AnalyzerPlugin {
   languages = ["toml"];
 
   analyzeFile(_filePath: string, content: string): StructuralAnalysis {
-    const sections = this.extractSections(content);
+    const sections = extractSections(content);
     return {
       functions: [],
       classes: [],
@@ -18,29 +44,5 @@ export class TOMLParser implements AnalyzerPlugin {
       exports: [],
       sections,
     };
-  }
-
-  private extractSections(content: string): SectionInfo[] {
-    const sections: SectionInfo[] = [];
-    const lines = content.split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      // Match [section] and [[array-of-tables]] headers
-      const match = lines[i].match(/^\s*\[(\[?)([^\]]+)\]?\]/);
-      if (match) {
-        const isArray = match[1] === "[";
-        const name = match[2].trim();
-        sections.push({
-          name: isArray ? `[[${name}]]` : name,
-          level: name.split(".").length,
-          lineRange: [i + 1, i + 1],
-        });
-      }
-    }
-    // Fix lineRange end
-    for (let i = 0; i < sections.length; i++) {
-      const next = sections[i + 1];
-      sections[i].lineRange[1] = next ? next.lineRange[0] - 1 : lines.length;
-    }
-    return sections;
   }
 }

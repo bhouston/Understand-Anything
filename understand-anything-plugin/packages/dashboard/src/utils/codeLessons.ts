@@ -1,16 +1,21 @@
-import type { CodeLessonSection, CodeLessons } from "@understand-anything/core/types";
+import type { CodeLessonSection, CodeLessons } from "../../../core/src/types";
 
 const MAX_SECTIONS_PER_FILE = 10;
 
-function isValidLineRange(value: unknown): value is [number, number] {
+/** True for the first and the last line of a range, counted from 1. */
+function isLineRange(start: unknown, end: unknown): boolean {
   return (
-    Array.isArray(value) &&
-    value.length === 2 &&
-    Number.isInteger(value[0]) &&
-    Number.isInteger(value[1]) &&
-    value[0] >= 1 &&
-    value[0] <= value[1]
+    typeof start === "number" &&
+    typeof end === "number" &&
+    Number.isInteger(start) &&
+    Number.isInteger(end) &&
+    start >= 1 &&
+    start <= end
   );
+}
+
+function isValidLineRange(value: unknown): value is [number, number] {
+  return Array.isArray(value) && value.length === 2 && isLineRange(value[0], value[1]);
 }
 
 function normalizeSection(value: unknown): CodeLessonSection | null {

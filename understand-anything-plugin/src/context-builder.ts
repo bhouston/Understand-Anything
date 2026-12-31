@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import type { SearchEngine, SearchResult } from "@understand-anything/core/search";
 import { GraphIndex } from "@understand-anything/core/graph-index";
 import type { KnowledgeGraph, GraphNode, GraphEdge, Layer, EdgeType } from "@understand-anything/core/types";
@@ -55,6 +56,25 @@ const EDGE_WEIGHTS: Record<EdgeType, number> = {
   variant_of: 0.35, uses_token: 0.35,
 };
 
+/** The score of a provider's result, from 0 for the first result towards 1. */
+function scoreOfRank(rank: int): number {
+  return 1 - 1 / (rank + 1);
+}
+
+function assertCount(value: number, field: string): void {
+  if (!Number.isSafeInteger(value) || value < 0) throw new RangeError(`${field} must be a non-negative safe integer`);
+}
+
+/** True if the relation can be followed away from the node. */
+function flowsFrom(id: string, source: string, target: string, direction: GraphEdge["direction"]): boolean {
+  return (id === source && direction !== "backward") || (id === target && direction !== "forward");
+}
+
+/** True if the relation can be followed to the node. */
+function flowsTo(id: string, source: string, target: string, direction: GraphEdge["direction"]): boolean {
+  return (id === target && direction !== "backward") || (id === source && direction !== "forward");
+}
+
 function resolveOptions(input: number | ChatContextOptions = {}): ChatContextOptions & {
   maxSeedNodes: number; maxExpandedNodes: number; maxTokens: number;
 } {
@@ -62,7 +82,7 @@ function resolveOptions(input: number | ChatContextOptions = {}): ChatContextOpt
   const resolved = { ...options, maxSeedNodes: options.maxSeedNodes ?? 15,
     maxExpandedNodes: options.maxExpandedNodes ?? 15, maxTokens: options.maxTokens ?? 3500 };
   for (const field of ["maxSeedNodes", "maxExpandedNodes", "maxTokens"] as const) {
-    if (!Number.isSafeInteger(resolved[field]) || resolved[field] < 0) throw new RangeError(`${field} must be a non-negative safe integer`);
+    assertCount(resolved[field], field);
   }
   return resolved;
 }
@@ -85,7 +105,7 @@ export async function buildChatContextWithProvider(
   const index = options.graphIndex ?? new GraphIndex(graph);
   index.assertGraph(graph);
   const seeds = [...new Set(ids.filter((id) => index.nodes.has(id)))].slice(0, options.maxSeedNodes)
-    .map((nodeId, rank) => ({ nodeId, score: 1 - 1 / (rank + 1) }));
+    .map((nodeId, rank) => ({ nodeId, score: scoreOfRank(rank) }));
   return expandChatContext(graph, query, seeds, options, index);
 }
 
@@ -110,12 +130,8 @@ function expandChatContext(
       candidate.score += contribution;
       const seedName = nodeMap.get(seed)!.name;
       const direction = edge.direction ?? "forward";
-      const flowsFromSeed = (seed === edge.source && direction !== "backward")
-        || (seed === edge.target && direction !== "forward");
-      const flowsToSeed = (seed === edge.target && direction !== "backward")
-        || (seed === edge.source && direction !== "forward");
-      if (flowsFromSeed) candidate.reasons.add(`${edge.type} from ${seedName}`);
-      if (flowsToSeed) candidate.reasons.add(`${edge.type} to ${seedName}`);
+      if (flowsFrom(seed, edge.source, edge.target, direction)) candidate.reasons.add(`${edge.type} from ${seedName}`);
+      if (flowsTo(seed, edge.source, edge.target, direction)) candidate.reasons.add(`${edge.type} to ${seedName}`);
       candidates.set(neighbor, candidate);
     }
   }

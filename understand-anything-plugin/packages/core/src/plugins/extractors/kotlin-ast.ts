@@ -4,7 +4,12 @@ export const KOTLIN_CLASS_NODES = new Set(["class_declaration", "object_declarat
 
 export function kotlinIdentifier(node: TreeSitterNode | null | undefined): string | null {
   if (node?.type !== "identifier") return null;
-  return node.text.startsWith("`") && node.text.endsWith("`") ? node.text.slice(1, -1) : node.text;
+  return withoutBackticks(node.text);
+}
+
+/** The name in a Kotlin identifier, which can stand in backticks. */
+function withoutBackticks(text: string): string {
+  return text.startsWith("`") && text.endsWith("`") ? text.slice(1, -1) : text;
 }
 
 export function kotlinDeclarationName(node: TreeSitterNode): string | null {

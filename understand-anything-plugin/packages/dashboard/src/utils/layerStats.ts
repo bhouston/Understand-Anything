@@ -1,4 +1,5 @@
-import type { GraphNode, Layer } from "@understand-anything/core/types";
+import type { int } from "@verifyscript/core";
+import type { GraphNode, Layer } from "../../../core/src/types";
 
 export type Complexity = "simple" | "moderate" | "complex";
 
@@ -7,6 +8,11 @@ export interface LayerStats {
   resolvedCount: number;
   /** Aggregate label for the cluster card; matches the prior 30% threshold. */
   aggregateComplexity: Complexity;
+}
+
+/** The highest complexity that more than 30% of the nodes have. */
+function aggregateOf(resolved: int, moderate: int, complex: int): Complexity {
+  return complex > resolved * 0.3 ? "complex" : moderate > resolved * 0.3 ? "moderate" : "simple";
 }
 
 /**
@@ -21,19 +27,15 @@ export function computeLayerStats(
   layer: Layer,
   nodesById: Map<string, GraphNode>,
 ): LayerStats {
-  const counts: Record<Complexity, number> = { simple: 0, moderate: 0, complex: 0 };
+  let moderate = 0;
+  let complex = 0;
   let resolved = 0;
-  for (const nid of layer.nodeIds) {
+  for (const [_i, nid] of layer.nodeIds.entries()) {
     const node = nodesById.get(nid);
     if (!node) continue;
     resolved++;
-    counts[node.complexity]++;
+    if (node.complexity === "moderate") moderate++;
+    if (node.complexity === "complex") complex++;
   }
-  const aggregateComplexity: Complexity =
-    counts.complex > resolved * 0.3
-      ? "complex"
-      : counts.moderate > resolved * 0.3
-        ? "moderate"
-        : "simple";
-  return { resolvedCount: resolved, aggregateComplexity };
+  return { resolvedCount: resolved, aggregateComplexity: aggregateOf(resolved, moderate, complex) };
 }

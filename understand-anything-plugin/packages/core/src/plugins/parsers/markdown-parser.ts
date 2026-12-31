@@ -1,4 +1,48 @@
+import type { int } from "@verifyscript/core";
 import type { AnalyzerPlugin, StructuralAnalysis, ReferenceResolution, SectionInfo } from "../../types.js";
+import { toSections, type SectionHeading } from "./sections.js";
+
+/** The ATX headings outside of fenced code blocks, in the order of their lines. */
+function findHeadings(lines: string[]): SectionHeading[] {
+  const headings: SectionHeading[] = [];
+  let inFence = false;
+  let fenceMarker = "";
+  for (const [i, line] of lines.entries()) {
+    // Toggle fenced-code-block state. Headings inside ``` or ~~~ blocks are
+    // shell-style comments, not document headings, and must be ignored.
+    if (/^(```+|~~~+)/.test(line)) {
+      if (!inFence) {
+        inFence = true;
+        fenceMarker = line.charAt(0);
+      } else if (line.startsWith(fenceMarker)) {
+        inFence = false;
+      }
+      continue;
+    }
+    if (inFence) continue;
+
+    const match = line.match(/^(#{1,6})\s+(.+)/);
+    if (match) {
+      headings.push({
+        name: (match[2] ?? "").trim(),
+        level: headingLevel(line),
+        line: i + 1,
+      });
+    }
+  }
+  return headings;
+}
+
+/** The number of `#` before the text of a heading. */
+function headingLevel(line: string): int {
+  return line.search(/\s/);
+}
+
+function extractSections(content: string): SectionInfo[] {
+  const lines = content.split("\n");
+  const headings = findHeadings(lines);
+  return toSections(headings, lines.length);
+}
 
 /**
  * Parses Markdown files to extract heading sections and local file/image references.
@@ -10,7 +54,7 @@ export class MarkdownParser implements AnalyzerPlugin {
   languages = ["markdown"];
 
   analyzeFile(_filePath: string, content: string): StructuralAnalysis {
-    const sections = this.extractSections(content);
+    const sections = extractSections(content);
     return {
       functions: [],
       classes: [],
@@ -36,43 +80,5 @@ export class MarkdownParser implements AnalyzerPlugin {
       });
     }
     return refs;
-  }
-
-  private extractSections(content: string): SectionInfo[] {
-    const sections: SectionInfo[] = [];
-    const lines = content.split("\n");
-    let inFence = false;
-    let fenceMarker: string | null = null;
-    for (let i = 0; i < lines.length; i++) {
-      // Toggle fenced-code-block state. Headings inside ``` or ~~~ blocks are
-      // shell-style comments, not document headings, and must be ignored.
-      const fenceMatch = lines[i].match(/^(```+|~~~+)/);
-      if (fenceMatch) {
-        if (!inFence) {
-          inFence = true;
-          fenceMarker = fenceMatch[1][0];
-        } else if (fenceMarker && lines[i].startsWith(fenceMarker)) {
-          inFence = false;
-          fenceMarker = null;
-        }
-        continue;
-      }
-      if (inFence) continue;
-
-      const match = lines[i].match(/^(#{1,6})\s+(.+)/);
-      if (match) {
-        sections.push({
-          name: match[2].trim(),
-          level: match[1].length,
-          lineRange: [i + 1, i + 1],
-        });
-      }
-    }
-    // Fix lineRange end for each section (extends to next heading or EOF)
-    for (let i = 0; i < sections.length; i++) {
-      const next = sections[i + 1];
-      sections[i].lineRange[1] = next ? next.lineRange[0] - 1 : lines.length;
-    }
-    return sections;
   }
 }

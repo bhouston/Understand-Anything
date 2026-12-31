@@ -60,6 +60,11 @@ const KIND_TO_NODE_TYPE: Record<string, GraphNode["type"]> = {
   output: "config",
 };
 
+/** The node type of a definition kind, or undefined for an unknown kind. */
+function nodeTypeOfKind(kind: string): GraphNode["type"] | undefined {
+  return KIND_TO_NODE_TYPE[kind];
+}
+
 export class GraphBuilder {
   private readonly nodes: GraphNode[] = [];
   private readonly edges: GraphEdge[] = [];
@@ -313,7 +318,7 @@ export class GraphBuilder {
   }
 
   private mapKindToNodeType(kind: string): GraphNode["type"] {
-    const mapped = KIND_TO_NODE_TYPE[kind];
+    const mapped = nodeTypeOfKind(kind);
     if (!mapped) {
       console.warn(`[GraphBuilder] Unknown definition kind "${kind}" — falling back to "concept" node type`);
     }

@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import type { AnalyzerPlugin, StructuralAnalysis, DefinitionInfo } from "../../types.js";
 
 // One part of a possibly schema-qualified name: "quoted", `quoted`, [quoted] or bare.
@@ -32,18 +33,19 @@ function normalizeName(raw: string): string {
     .join(".");
 }
 
-function indexAfter(content: string, closer: string, from: number): number {
+/** The position after the next `closer`, or the end of the text. */
+function indexAfter(content: string, closer: string, from: int): int {
   const idx = content.indexOf(closer, from);
   return idx === -1 ? content.length : idx + closer.length;
 }
 
 /** `''` and MySQL's `\'` both stay inside the literal starting at `start`. */
-function stringLiteralEnd(content: string, start: number): number {
+function stringLiteralEnd(content: string, start: int): int {
   for (let i = start + 1; i < content.length; i++) {
     if (content[i] === "\\") {
       i++;
     } else if (content[i] === "'") {
-      if (content[i + 1] !== "'") return i + 1;
+      if (content.charAt(i + 1) !== "'") return i + 1;
       i++;
     }
   }
@@ -164,6 +166,33 @@ function routineEnd({ code, terminators, batched }: ScannedSql, start: number): 
   return code.length;
 }
 
+/** The column names in the comma-separated parts of a CREATE TABLE statement, without the constraints. */
+function columnNames(lines: string[]): string[] {
+  const fields: string[] = [];
+  for (const [_i, line] of lines.entries()) {
+    const trimmed = line.trim();
+    // Skip constraints
+    if (/^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT|INDEX|KEY)/i.test(trimmed)) continue;
+    const colMatch = trimmed.match(/^(?:`|")?(\w+)(?:`|")?\s+/);
+    const name = colMatch ? colMatch[1] : undefined;
+    if (name) fields.push(name);
+  }
+  return fields;
+}
+
+/** The columns of the CREATE TABLE statement at `startIdx`: column names in the parenthesized block. */
+function extractColumns(content: string, startIdx: int): string[] {
+  const afterCreate = content.slice(startIdx);
+  const openParen = afterCreate.indexOf("(");
+  if (openParen === -1) return [];
+
+  const closeParen = afterCreate.indexOf(");", openParen);
+  if (closeParen === -1) return [];
+
+  const lines = afterCreate.slice(openParen + 1, closeParen).split(",");
+  return columnNames(lines);
+}
+
 /**
  * Parses SQL files to extract table, view, index, stored procedure, function, and trigger
  * definitions, including schema-qualified names (e.g., public.users).
@@ -226,7 +255,7 @@ export class SQLParser implements AnalyzerPlugin {
       const startLine = lineAt(match.index);
 
       // Extract columns (simplified: look for column names in parenthesized block)
-      const fields = this.extractColumns(code, match.index);
+      const fields = extractColumns(code, match.index);
 
       // Find the end of the CREATE TABLE statement
       const afterMatch = code.slice(match.index);
@@ -271,30 +300,5 @@ export class SQLParser implements AnalyzerPlugin {
 
     definitions.push(...routines);
     return definitions;
-  }
-
-  private extractColumns(content: string, startIdx: number): string[] {
-    const fields: string[] = [];
-    const afterCreate = content.slice(startIdx);
-    const openParen = afterCreate.indexOf("(");
-    if (openParen === -1) return fields;
-
-    const closeParen = afterCreate.indexOf(");", openParen);
-    if (closeParen === -1) return fields;
-
-    const body = afterCreate.slice(openParen + 1, closeParen);
-    const lines = body.split(",");
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      // Skip constraints
-      if (/^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT|INDEX|KEY)/i.test(trimmed)) continue;
-      const colMatch = trimmed.match(/^(?:`|")?(\w+)(?:`|")?\s+/);
-      if (colMatch) {
-        fields.push(colMatch[1]);
-      }
-    }
-
-    return fields;
   }
 }

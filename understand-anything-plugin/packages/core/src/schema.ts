@@ -235,6 +235,11 @@ export function sanitizeGraph(data: Record<string, unknown>): Record<string, unk
   return result;
 }
 
+/** The nearest edge weight from 0 to 1. */
+function clampWeight(weight: number): number {
+  return Math.max(0, Math.min(1, weight));
+}
+
 export function autoFixGraph(data: Record<string, unknown>): {
   data: Record<string, unknown>;
   issues: GraphIssue[];
@@ -376,7 +381,7 @@ export function autoFixGraph(data: Record<string, unknown>): {
       // Clamp weight to [0, 1]
       if (typeof e.weight === "number" && (e.weight < 0 || e.weight > 1)) {
         const original = e.weight;
-        e.weight = Math.max(0, Math.min(1, e.weight));
+        e.weight = clampWeight(e.weight);
         issues.push({
           level: "auto-corrected",
           category: "out-of-range",
@@ -519,8 +524,8 @@ function buildInvalidCollectionIssue(name: string): GraphIssue {
 
 function buildErrors(issues: GraphIssue[], fatal?: string): string[] | undefined {
   const messages = issues.map((issue) => issue.message);
-  if (fatal && !messages.includes(fatal)) messages.unshift(fatal);
-  return messages.length > 0 ? messages : undefined;
+  const errors = fatal && !messages.includes(fatal) ? [fatal, ...messages] : messages;
+  return errors.length > 0 ? errors : undefined;
 }
 
 export function normalizeGraph(data: unknown): unknown {

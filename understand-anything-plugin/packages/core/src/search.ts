@@ -38,6 +38,18 @@ function extractField(node: GraphNode, field: string): string {
   return String(node[field as keyof GraphNode] ?? "");
 }
 
+/**
+ * Maps a raw score to 0 (perfect) through 1 (worst). Separate exact/prefix tiers
+ * preserve symbol ranking and dashboard polarity.
+ */
+function displayScore(rawScore: number, topScore: number, tier: number): number {
+  const quality = rawScore / (rawScore + 3);
+  const relative = topScore ? rawScore / topScore : 0;
+  return tier === 2 ? 0 : tier === 1
+    ? 0.03 + 0.15 * (1 - relative * quality)
+    : 0.2 + 0.8 * (1 - relative * quality);
+}
+
 export class SearchEngine {
   private index!: MiniSearch<GraphNode>;
   private nodes = new Map<string, GraphNode>();
@@ -68,12 +80,7 @@ export class SearchEngine {
     });
     const topScore = results.reduce((top, { result }) => Math.max(top, result.score), 0);
     return results.map(({ result, tier }) => {
-      // Separate exact/prefix tiers preserve symbol ranking and dashboard polarity.
-      const quality = result.score / (result.score + 3);
-      const relative = topScore ? result.score / topScore : 0;
-      const score = tier === 2 ? 0 : tier === 1
-        ? 0.03 + 0.15 * (1 - relative * quality)
-        : 0.2 + 0.8 * (1 - relative * quality);
+      const score = displayScore(result.score, topScore, tier);
       return {
         nodeId: String(result.id), score, rawScore: result.score,
         matchedFields: [...new Set(Object.values(result.match).flat())].sort(),

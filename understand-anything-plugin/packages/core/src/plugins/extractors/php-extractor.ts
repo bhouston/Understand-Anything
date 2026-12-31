@@ -74,6 +74,10 @@ function extractReturnType(node: TreeSitterNode): string | undefined {
  */
 const FILE_SCOPE_CALLER = "<file>";
 
+function qualifiedUseName(prefix: string, name: string): string {
+  return prefix + "\\" + name;
+}
+
 /**
  * Reconstruct a fully-qualified name from a `namespace_use_clause`.
  *
@@ -90,7 +94,7 @@ function extractUseName(clause: TreeSitterNode, prefix: string): string {
   // Inside a grouped use, the clause may just be a `name` node
   const nameNode = findChild(clause, "name");
   if (nameNode && prefix) {
-    return prefix + "\\" + nameNode.text;
+    return qualifiedUseName(prefix, nameNode.text);
   }
   if (nameNode) {
     return nameNode.text;

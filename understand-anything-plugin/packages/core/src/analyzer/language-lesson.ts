@@ -107,6 +107,17 @@ export function getLanguageDisplayName(
 }
 
 /**
+ * One relationship of a node, with an arrow that points away from the node or to it.
+ * The arrow of an edge that another node is the source of, or that goes both ways, is not checked.
+ */
+function relationshipLine(edge: GraphEdge, nodeId: string): string {
+  const arrow = edge.direction === "forward" ? "->" : "<-";
+  const other =
+    edge.source === nodeId ? edge.target : edge.source;
+  return `  ${arrow} ${edge.type} ${other}`;
+}
+
+/**
  * Builds a prompt that asks an LLM to produce a language-specific lesson for a given node.
  */
 export function buildLanguageLessonPrompt(
@@ -120,12 +131,7 @@ export function buildLanguageLessonPrompt(
   const concepts = detectLanguageConcepts(node, language, langConfig);
 
   const relationships = edges
-    .map((edge) => {
-      const arrow = edge.direction === "forward" ? "->" : "<-";
-      const other =
-        edge.source === node.id ? edge.target : edge.source;
-      return `  ${arrow} ${edge.type} ${other}`;
-    })
+    .map((edge) => relationshipLine(edge, node.id))
     .join("\n");
 
   const conceptSection =
@@ -154,13 +160,11 @@ Return a JSON object with the following fields:
 Respond ONLY with the JSON object, no additional text.`;
 }
 
-/**
- * Extracts a JSON block from an LLM response, handling markdown fences.
- */
+/** Extracts a JSON block from an LLM response, handling markdown fences. */
 function extractJson(response: string): string {
   const fenceMatch = response.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
   if (fenceMatch) {
-    return fenceMatch[1].trim();
+    return (fenceMatch[1] ?? "").trim();
   }
 
   const objectMatch = response.match(/\{[\s\S]*\}/);

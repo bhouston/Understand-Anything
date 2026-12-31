@@ -10,7 +10,8 @@ import { findChild, findChildren, getStringValue } from "./base-extractor.js";
  * is no `public` / `private` keyword to inspect — only the leading character.
  */
 function isExported(name: string): boolean {
-  return name.split(".").every(part => !part.startsWith("_"));
+  const parts = name.split(".");
+  return parts.every(part => !part.startsWith("_"));
 }
 
 const CONSTRUCTOR_SIGNATURES = new Set([
@@ -204,9 +205,13 @@ function uriText(uriNode: TreeSitterNode): string | null {
  */
 function constructorName(sig: TreeSitterNode): string | null {
   const ids = findChildren(findChild(sig, "qualified") ?? sig, "identifier");
-  if (ids.length === 0) return null;
-  if (ids.length === 1) return ids[0].text;
-  return `${ids[0].text}.${ids[1].text}`;
+  return qualifiedName(ids.map(id => id.text));
+}
+
+function qualifiedName(parts: readonly string[]): string | null {
+  if (parts.length === 0) return null;
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]}.${parts[1]}`;
 }
 
 /**

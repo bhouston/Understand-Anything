@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import type {
   GraphNode,
   GraphEdge,
@@ -44,6 +45,24 @@ const MAX_CONCENTRATION = 0.7;
 const MIN_NODES_FOR_SUPPRESSION = 3;
 const ROOT_BUCKET = "~";
 
+/** The longest start of `prefix` that `text` also starts with. */
+function sharedStart(prefix: string, text: string): string {
+  let shared = prefix;
+  while (!text.startsWith(shared)) shared = shared.slice(0, -1);
+  return shared;
+}
+
+/** The longest start that all of the texts share. */
+function commonStart(texts: string[]): string {
+  if (texts.length === 0) return "";
+  const first = texts[0];
+  let length = first.length;
+  for (const [_i, text] of texts.entries()) {
+    length = sharedStart(first.slice(0, length), text).length;
+  }
+  return first.slice(0, length);
+}
+
 /**
  * Longest common prefix of the *directory* portion of paths, trimmed to a
  * `/` boundary. Using dirs (not full paths) avoids consuming the only
@@ -56,13 +75,7 @@ function commonPrefix(paths: string[]): string {
     const slash = p.lastIndexOf("/");
     return slash >= 0 ? p.slice(0, slash) : "";
   });
-  let prefix = dirs[0];
-  for (const d of dirs) {
-    while (!d.startsWith(prefix)) {
-      prefix = prefix.slice(0, -1);
-      if (!prefix) return "";
-    }
-  }
+  const prefix = commonStart(dirs);
   const lastSlash = prefix.lastIndexOf("/");
   return lastSlash >= 0 ? prefix.slice(0, lastSlash + 1) : "";
 }
@@ -116,6 +129,12 @@ function shouldFallbackToCommunity(
 // different group and the container keeps its fallback name.
 const MIN_LABEL_OVERLAP = 0.5;
 
+/** The share of the combined members of two groups that both groups have (Jaccard index). */
+function overlap(shared: int, first: int, second: int): number {
+  const union = first + second - shared;
+  return union === 0 ? 0 : shared / union;
+}
+
 /**
  * Replaces the fallback "Cluster X" names of community containers with
  * names from `labels`. Matching uses member overlap, not ids: community ids
@@ -136,8 +155,7 @@ function applyLabels(
       const labelIds = new Set(l.nodeIds.filter((id) => basisIds.has(id)));
       let shared = 0;
       for (const id of labelIds) if (members.has(id)) shared++;
-      const union = members.size + labelIds.size - shared;
-      const score = union === 0 ? 0 : shared / union;
+      const score = overlap(shared, members.size, labelIds.size);
       if (score >= MIN_LABEL_OVERLAP) pairs.push({ ci, li, score });
     });
   });
@@ -155,6 +173,16 @@ function applyLabels(
       ? { ...container, name: label.name, ...(label.description && { description: label.description }) }
       : container;
   });
+}
+
+/**
+ * A name for a community container: A to Z for the first 26, then numbers.
+ * Avoids `String.fromCharCode(65 + i)` wrapping into `[`, `\\`, `]` ... once the cluster count exceeds 26.
+ */
+function clusterName(clusterLabel: string, index: int): string {
+  return index < 26
+    ? `${clusterLabel} ${String.fromCharCode(65 + index)}`
+    : `${clusterLabel} ${index + 1}`;
 }
 
 function buildContainers(
@@ -182,11 +210,7 @@ function buildContainers(
     const sorted = [...byCommunity.entries()].sort((a, b) => a[0] - b[0]);
     containers = sorted.map(([cid, ids], i) => ({
       id: `container:cluster-${cid}`,
-      // A-Z for the first 26, then numeric. Avoids `String.fromCharCode(65+i)`
-      // wrapping into `[`, `\`, `]` ... once the cluster count exceeds 26.
-      name: i < 26
-        ? `${clusterLabel} ${String.fromCharCode(65 + i)}`
-        : `${clusterLabel} ${i + 1}`,
+      name: clusterName(clusterLabel, i),
       nodeIds: ids,
       strategy: "community" as const,
     }));

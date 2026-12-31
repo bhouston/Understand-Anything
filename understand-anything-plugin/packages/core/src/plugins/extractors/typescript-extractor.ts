@@ -59,6 +59,11 @@ function extractParams(paramsNode: TreeSitterNode | null): string[] {
   return params;
 }
 
+/** The type in a type annotation, e.g. ": string" -> "string". */
+function annotatedType(text: string): string {
+  return text.startsWith(":") ? text.slice(1).trim() : text;
+}
+
 /**
  * Extract return type annotation from a function-like node.
  */
@@ -67,8 +72,7 @@ function extractReturnType(
 ): string | undefined {
   const typeAnnotation = node.childForFieldName("return_type");
   if (typeAnnotation && typeAnnotation.type === "type_annotation") {
-    const text = typeAnnotation.text;
-    return text.startsWith(":") ? text.slice(1).trim() : text;
+    return annotatedType(typeAnnotation.text);
   }
   return undefined;
 }

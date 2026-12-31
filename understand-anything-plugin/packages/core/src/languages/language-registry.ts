@@ -2,6 +2,16 @@ import { LanguageConfigSchema } from "./types.js";
 import type { LanguageConfig } from "./types.js";
 import { builtinLanguageConfigs } from "./configs/index.js";
 
+function fileNameOf(filePath: string): string {
+  return filePath.split("/").pop() ?? filePath;
+}
+
+/** The end of a path from its last dot, or null for a path without a dot. */
+function extensionOf(filePath: string): string | null {
+  const lastDot = filePath.lastIndexOf(".");
+  return lastDot === -1 ? null : filePath.slice(lastDot);
+}
+
 /**
  * Registry for language configurations. Maps language ids and file extensions
  * to their corresponding LanguageConfig objects.
@@ -37,14 +47,12 @@ export class LanguageRegistry {
 
   getForFile(filePath: string): LanguageConfig | null {
     // Try filename-based lookup first (more specific: docker-compose.yml, Makefile, etc.)
-    const basename = filePath.split("/").pop() ?? filePath;
+    const basename = fileNameOf(filePath);
     const filenameMatch = this.byFilename.get(basename.toLowerCase());
     if (filenameMatch) return filenameMatch;
     // Fall back to extension-based lookup
-    const lastDot = filePath.lastIndexOf(".");
-    if (lastDot === -1) return null;
-    const ext = filePath.slice(lastDot).toLowerCase();
-    return this.getByExtension(ext);
+    const ext = extensionOf(filePath);
+    return ext === null ? null : this.getByExtension(ext.toLowerCase());
   }
 
   getAllLanguages(): LanguageConfig[] {

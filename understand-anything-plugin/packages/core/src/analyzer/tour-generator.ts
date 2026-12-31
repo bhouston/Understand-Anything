@@ -1,4 +1,8 @@
-import type { KnowledgeGraph, TourStep } from "../types.js";
+import type { KnowledgeGraph, Layer, TourStep } from "../types.js";
+
+function layerLine(layer: Layer): string {
+  return `  - ${layer.name}: ${layer.description} (nodes: ${layer.nodeIds.join(", ")})`;
+}
 
 /**
  * Builds an LLM prompt asking for a guided tour of the project.
@@ -20,14 +24,7 @@ export function buildTourGenerationPrompt(graph: KnowledgeGraph): string {
     .join("\n");
 
   const layerList =
-    layers.length > 0
-      ? layers
-          .map(
-            (l) =>
-              `  - ${l.name}: ${l.description} (nodes: ${l.nodeIds.join(", ")})`,
-          )
-          .join("\n")
-      : "  (no layers detected)";
+    layers.length > 0 ? layers.map((l) => layerLine(l)).join("\n") : "  (no layers detected)";
 
   return `You are a software architecture educator. Generate a guided tour of the following project that helps a newcomer understand the codebase step by step.
 

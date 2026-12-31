@@ -2,8 +2,8 @@ import { closeSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, rena
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
-const names = ["knowledge-graph.json", "fingerprints.json", "meta.json"] as const;
-const subdomainNames = ["merge-report.json", "knowledge-graph.json"] as const;
+const names = Object.freeze(["knowledge-graph.json", "fingerprints.json", "meta.json"] as const);
+const subdomainNames = Object.freeze(["merge-report.json", "knowledge-graph.json"] as const);
 type ArtifactName = typeof names[number];
 type Artifacts = Record<ArtifactName, unknown>;
 interface Journal {
@@ -30,7 +30,7 @@ function atomicWrite(path: string, content: string): void {
 }
 
 function journalNames(journal: Journal): readonly string[] {
-  return journal.version === 2 ? subdomainNames : names;
+  return journal.version === 2 ? [...subdomainNames] : [...names];
 }
 
 function validateSubdomainArtifact(name: string, content: string): void {

@@ -17,6 +17,13 @@ export interface ExplainContext {
   candidates: GraphNode[];
 }
 
+/** The file and the name in a path such as "src/auth.ts:login", or null for another path. */
+function symbolPath(path: string): { filePath: string; name: string } | null {
+  const colonIdx = path.lastIndexOf(":");
+  if (colonIdx <= 0 || path.includes("://")) return null;
+  return { filePath: path.slice(0, colonIdx), name: path.slice(colonIdx + 1) };
+}
+
 /**
  * Build a context for explaining a specific file or function.
  * Supports file paths ("src/auth.ts") and path:function ("src/auth.ts:login").
@@ -30,11 +37,9 @@ export function buildExplainContext(
   let targetNode: GraphNode | null = index.nodes.get(path) ?? null;
 
   // Check for path:function format (e.g. "src/auth.ts:login")
-  const colonIdx = path.lastIndexOf(":");
-  if (!targetNode && colonIdx > 0 && !path.includes("://")) {
-    const filePath = path.slice(0, colonIdx);
-    const funcName = path.slice(colonIdx + 1);
-    const symbols = (index.files.get(filePath) ?? []).filter((node) => node.name === funcName);
+  const symbol = symbolPath(path);
+  if (!targetNode && symbol) {
+    const symbols = (index.files.get(symbol.filePath) ?? []).filter((node) => node.name === symbol.name);
     if (symbols.length === 1) targetNode = symbols[0];
   }
 

@@ -1,4 +1,4 @@
-import type { GraphEdge } from "@understand-anything/core/types";
+import type { GraphEdge } from "../../../core/src/types";
 
 type ContainmentEdges = Array<Pick<GraphEdge, "source" | "target" | "type">>;
 

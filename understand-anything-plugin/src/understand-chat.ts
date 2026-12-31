@@ -21,8 +21,10 @@ export async function buildChatPromptWithProvider(
 }
 
 function formatChatPrompt(context: ChatContext, query: string): string {
-  const formattedContext = formatContextForPrompt(context);
+  return joinPrompt(formatContextForPrompt(context), query);
+}
 
+function joinPrompt(formattedContext: string, query: string): string {
   return [
     "You are a knowledgeable assistant that answers questions about a software codebase.",
     "Use the following knowledge graph context to inform your answer.",

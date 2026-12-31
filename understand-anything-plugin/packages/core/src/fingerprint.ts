@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -220,11 +221,8 @@ export function compareFingerprints(
         details.push(`export status changed: ${label}`);
       }
       // Flag large line count changes (>50% growth or shrink)
-      if (oldFn.lineCount > 0) {
-        const ratio = newFn.lineCount / oldFn.lineCount;
-        if (ratio > 1.5 || ratio < 0.5) {
-          details.push(`significant size change: ${label} (${oldFn.lineCount} → ${newFn.lineCount} lines)`);
-        }
+      if (isLargeSizeChange(oldFn.lineCount, newFn.lineCount)) {
+        details.push(`significant size change: ${label} (${oldFn.lineCount} → ${newFn.lineCount} lines)`);
       }
     }
   }
@@ -285,6 +283,13 @@ export function compareFingerprints(
     changeLevel: "CONTENT",
     details: ["content changed; semantic analysis required"],
   };
+}
+
+/** True if a function grew by more than half or lost more than half of its lines. */
+function isLargeSizeChange(oldLines: int, newLines: int): boolean {
+  if (oldLines <= 0) return false;
+  const ratio = newLines / oldLines;
+  return ratio > 1.5 || ratio < 0.5;
 }
 
 /** Group functions by (owner, name), preserving declaration order. */

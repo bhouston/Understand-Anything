@@ -1,6 +1,7 @@
 import { closeSync, fstatSync, openSync, readFileSync, realpathSync } from "node:fs";
 import { isUtf8 } from "node:buffer";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import type { int } from "@verifyscript/core";
 import type { GraphNode } from "@understand-anything/core/types";
 
 export interface SourceSnippet {
@@ -16,6 +17,15 @@ const UNAVAILABLE_CODES = new Set(["ENOENT", "ENOTDIR", "EACCES", "EPERM", "ELOO
 function inside(root: string, target: string): boolean {
   const rel = relative(root, target);
   return rel !== "" && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+function isLineRange(start: number, end: number): boolean {
+  return Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 1 && end >= start;
+}
+
+/** The last line of a snippet, which has at most 45 lines. */
+function lastShownLine(start: int, end: int): int {
+  return Math.min(end, start + 44);
 }
 
 /** Source I/O is deliberately confined to the Node skill package. */
@@ -39,7 +49,7 @@ export function collectSourceSnippets(
       notes[node.id] = "Source omitted: path is outside the project.";
       continue;
     }
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start) {
+    if (!isLineRange(start, end)) {
       notes[node.id] = "Source omitted: invalid line range.";
       continue;
     }
@@ -76,7 +86,7 @@ export function collectSourceSnippets(
         notes[node.id] = "Source omitted: line range no longer exists.";
         continue;
       }
-      const last = Math.min(end, start + 44);
+      const last = lastShownLine(start, end);
       snippets[node.id] = { filePath, lineRange: [start, last], code: lines.slice(start - 1, last).join("\n"), truncated: last < end };
     } catch (error) {
       // Missing or unreadable source is an expected omission, never a search failure.

@@ -22,6 +22,15 @@ function ensureDir(projectRoot: string): string {
 }
 
 /**
+ * True if an absolute path is in the project folder.
+ * A folder next to the project whose name starts with the name of the project counts too, so the contract excludes it.
+ */
+function isInProject(projectRoot: string, filePath: string): boolean {
+  const normalRoot = projectRoot.endsWith("/") ? projectRoot : projectRoot + "/";
+  return filePath.startsWith(normalRoot) || filePath.startsWith(projectRoot);
+}
+
+/**
  * Sanitise every node's filePath before writing to disk.
  *
  * The analysis agent produces absolute paths like:
@@ -42,10 +51,6 @@ function sanitiseFilePaths(
   graph: KnowledgeGraph,
   projectRoot: string,
 ): KnowledgeGraph {
-  const normalRoot = projectRoot.endsWith("/")
-    ? projectRoot
-    : projectRoot + "/";
-
   const sanitisedNodes = graph.nodes.map((node) => {
     if (typeof node.filePath !== "string") return node;
 
@@ -56,7 +61,7 @@ function sanitiseFilePaths(
       return node;
     }
 
-    if (fp.startsWith(normalRoot) || fp.startsWith(projectRoot)) {
+    if (isInProject(projectRoot, fp)) {
       // Inside the project root — make it relative.
       return { ...node, filePath: relative(projectRoot, fp) };
     }

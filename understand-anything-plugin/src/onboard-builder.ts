@@ -1,5 +1,10 @@
 import type { KnowledgeGraph } from "@understand-anything/core";
 
+/** One row of the file map. A path or summary with a line break or a "|" breaks the table. */
+function fileMapRow(filePath: string, summary: string, complexity: string): string {
+  return `| \`${filePath}\` | ${summary} | ${complexity} |`;
+}
+
 /**
  * Generate a structured onboarding guide from the knowledge graph.
  * Output is standalone markdown suitable for a README, wiki, or docs.
@@ -99,7 +104,7 @@ export function buildOnboardingGuide(graph: KnowledgeGraph): string {
     lines.push("| File | Purpose | Complexity |");
     lines.push("|------|---------|------------|");
     for (const node of fileNodes) {
-      lines.push(`| \`${node.filePath}\` | ${node.summary} | ${node.complexity} |`);
+      lines.push(fileMapRow(node.filePath!, node.summary, node.complexity));
     }
     lines.push("");
   }
