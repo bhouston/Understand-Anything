@@ -1,0 +1,24 @@
+{
+  "extends": "./verifyscript.tsconfig.json",
+  "include": [
+    "understand-anything-plugin/packages/core/src/analyzer/layer-detector.ts",
+    "understand-anything-plugin/packages/core/src/analyzer/normalize-graph.ts",
+    "understand-anything-plugin/packages/core/src/analyzer/tour-generator.ts",
+    "understand-anything-plugin/packages/core/src/plugins/parsers/dockerfile-parser.ts",
+    "understand-anything-plugin/packages/core/src/plugins/parsers/makefile-parser.ts",
+    "understand-anything-plugin/packages/core/src/staleness.ts",
+    "understand-anything-plugin/packages/dashboard/src/utils/force-layout-client.ts",
+    "understand-anything-plugin/packages/dashboard/src/utils/force-layout.ts",
+    "understand-anything-plugin/packages/dashboard/src/utils/layerStats.ts",
+    "understand-anything-plugin/packages/dashboard/src/vite-env.d.ts",
+    "understand-anything-plugin/src/analysis-status.ts",
+    "understand-anything-plugin/src/changed-files.ts",
+    "understand-anything-plugin/src/context-builder.ts",
+    "understand-anything-plugin/src/context-format.ts",
+    "understand-anything-plugin/src/explain-builder.ts",
+    "understand-anything-plugin/src/onboard-builder.ts",
+    "understand-anything-plugin/src/query-session.ts",
+    "understand-anything-plugin/src/source-snippets.ts",
+    "understand-anything-plugin/src/understand-chat.ts"
+  ]
+}

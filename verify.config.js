@@ -1,1 +1,1 @@
-export default { project: './verifyscript.tsconfig.json' };
+export default { project: './verify.base.json' };

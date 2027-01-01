@@ -1,0 +1,10 @@
+{
+  "extends": "./verifyscript.tsconfig.json",
+  "include": [
+    "understand-anything-plugin/packages/core/src/plugins/parsers/markdown-parser.ts",
+    "understand-anything-plugin/packages/core/src/plugins/parsers/toml-parser.ts",
+    "understand-anything-plugin/packages/core/src/plugins/parsers/sections.ts",
+    "understand-anything-plugin/packages/core/src/containers.ts",
+    "understand-anything-plugin/packages/dashboard/src/vite-env.d.ts"
+  ]
+}

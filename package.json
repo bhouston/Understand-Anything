@@ -33,7 +33,7 @@
     "benchmark:large-repo": "node scripts/benchmark-large-repo.mjs",
     "dev:dashboard": "pnpm --filter @understand-anything/dashboard dev",
     "lint": "eslint .",
-    "verify": "pnpm --filter @understand-anything/core build && vsc"
+    "verify": "pnpm --filter @understand-anything/core build && vsc && vsc --config verify.extra.config.js && vsc --config verify.loops.config.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
