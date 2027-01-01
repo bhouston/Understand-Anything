@@ -182,3 +182,30 @@ holds('formatContextForPrompt stays within its budget', (i) => ({ g: graph(i, 1)
   estimateTokens(formatContextForPrompt(buildChatContext(g, query), { maxTokens })) <= maxTokens, 300);
 holds('buildExplainContext finds every file by its path', (i) => graph(i, 1), (g) => g.nodes.every((n) => buildExplainContext(g, n.filePath).targetNode?.filePath === n.filePath), 300);
 holds('buildOnboardingGuide names every file', graph, (g) => { const guide = buildOnboardingGuide(g); return g.nodes.every((n) => guide.includes(`\`${n.filePath}\``)); }, 300);
+
+// Preserve the failing properties too. A counterexample is expected until the
+// parser changes. Run with UA_ROOT pointing to the original checkout to replay.
+function reproduces(name, Parser, file, generate, property) {
+  test(name, () => {
+    const parser = new Parser();
+    const failure = findCounterexample(
+      (i) => ({ content: generate(i) }),
+      ({ content }) => property(parser.analyzeFile(file, content)),
+      { numRuns: 5000 },
+    );
+    assert.ok(failure, 'No counterexample found. Check whether the bug has been fixed.');
+    assert.equal(property(parser.analyzeFile(file, failure.input.content)), false);
+  });
+}
+reproduces('Markdown misses indented ATX headings', core.MarkdownParser, 'x.md',
+  (i) => ' '.repeat(i(0, 3)) + '# Title', (r) => r.sections.length === 1);
+reproduces('Markdown includes closing hashes in heading text', core.MarkdownParser, 'x.md',
+  (i) => '# Title ' + '#'.repeat(i(0, 6)), (r) => r.sections[0].name === 'Title');
+reproduces('Dockerfile loses indented stages', core.DockerfileParser, 'Dockerfile',
+  (i) => ' '.repeat(i(0, 3)) + 'FROM alpine\nEXPOSE 80', (r) => r.services.length === 1);
+reproduces('Dockerfile loses indented port declarations', core.DockerfileParser, 'Dockerfile',
+  (i) => 'FROM alpine\n' + ' '.repeat(i(0, 3)) + 'EXPOSE 80', (r) => r.services[0].ports.includes(80));
+reproduces('Makefile drops ordinary hidden file targets', core.MakefileParser, 'Makefile',
+  (i) => '.stamp' + i(1, 10) + ':\n\ttouch $@', (r) => r.steps.length === 1);
+reproduces('TOML truncates a quoted key containing a bracket', core.TOMLParser, 'x.toml',
+  (i) => '["a' + ']'.repeat(i(0, 3)) + 'b"]', (r) => r.sections[0].name.endsWith('b"'));
