@@ -19,7 +19,7 @@ function isLineRange(start: unknown, end: unknown): boolean {
 }
 
 /** @ensures !result || (Array.isArray(value) && value.length === 2) */
-function isValidLineRange(value: unknown): value is [number, number] {
+function isValidLineRange(value: unknown): boolean {
   return Array.isArray(value) && value.length === 2 && isLineRange(value[0], value[1]);
 }
 
@@ -37,7 +37,7 @@ function normalizeSection(value: unknown): CodeLessonSection | null {
   if (section.tourOrder !== undefined && !Number.isInteger(section.tourOrder)) return null;
   const normalized: CodeLessonSection = {
     title: section.title,
-    lineRange: [section.lineRange[0], section.lineRange[1]],
+    lineRange: [(section.lineRange as [number, number])[0], (section.lineRange as [number, number])[1]],
     explanation: section.explanation,
   };
   if (section.tourOrder !== undefined) {
