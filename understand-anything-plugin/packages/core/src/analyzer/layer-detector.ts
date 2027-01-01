@@ -164,9 +164,8 @@ export function detectLayers(graph: KnowledgeGraph): Layer[] {
  * @ensures result.startsWith("You are a software architecture analyst.") && result.endsWith("Respond ONLY with the JSON array, no additional text.")
  */
 export function buildLayerDetectionPrompt(graph: KnowledgeGraph): string {
-  const filePaths = graph.nodes
-    .filter((n) => n.type === "file" && n.filePath)
-    .map((n) => n.filePath!);
+  const files = graph.nodes.filter((n) => n.type === "file" && n.filePath);
+  const filePaths = files.map((n) => n.filePath!);
 
   const fileListStr = filePaths.map((f) => `  - ${f}`).join("\n");
 
@@ -220,9 +219,10 @@ export function parseLayerDetectionResponse(
       if (typeof item !== "object" || item === null) continue;
       if (typeof item.name !== "string") continue;
 
+      const description: unknown = item.description;
       layers.push({
         name: item.name,
-        description: typeof item.description === "string" ? item.description : "",
+        description: typeof description === "string" ? description : "",
         filePatterns: Array.isArray(item.filePatterns)
           ? item.filePatterns.filter((p: unknown) => typeof p === "string")
           : [],

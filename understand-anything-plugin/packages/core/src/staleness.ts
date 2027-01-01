@@ -413,9 +413,9 @@ export async function getGraphFreshnessBatch<T extends string>(
   projectDir: string,
   inputs: Record<T, GraphFreshnessInput>,
 ): Promise<Record<T, GraphFreshnessResult>> {
-  const entries = Object.entries(inputs) as [T, GraphFreshnessInput][];
-  const results = {} as Record<T, GraphFreshnessResult>;
-  const comparableEntries: [T, GraphFreshnessInput, string][] = [];
+  const entries = Object.entries(inputs) as [string, GraphFreshnessInput][];
+  const results: Record<string, GraphFreshnessResult> = {};
+  const comparableEntries: [string, GraphFreshnessInput, string][] = [];
 
   for (const [key, input] of entries) {
     const graphCommitHash = input.graphCommitHash?.trim();

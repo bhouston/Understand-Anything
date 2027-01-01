@@ -14,7 +14,8 @@ function findHeadings(lines: string[]): SectionHeading[] {
   let fenceMarker = "";
   /**
    * @invariant headings.length <= i
-   * @invariant headings.every((h) => 1 <= h.line && h.line <= i && 1 <= h.level && h.level <= 6)
+   * @invariant headings.every((h) => 1 <= h.line && h.line <= i)
+   * @invariant headings.every((h) => 1 <= h.level && h.level <= 6)
    * @invariant headings.every((h, k) => k + 1 >= headings.length || h.line < headings[k + 1].line)
    */
   for (const [i, line] of lines.entries()) {
@@ -33,9 +34,11 @@ function findHeadings(lines: string[]): SectionHeading[] {
 
     const match = line.match(/^(#{1,6})\s+(.+)/);
     if (match) {
+      const level = headingLevel(line);
+      /** @assert 1 <= level && level <= 6 */
       headings.push({
         name: (match[2] ?? "").trim(),
-        level: headingLevel(line),
+        level,
         line: i + 1,
       });
     }

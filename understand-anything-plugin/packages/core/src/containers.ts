@@ -68,16 +68,12 @@ function sharedStart(prefix: string, text: string): string {
  */
 function commonStart(texts: string[]): string {
   if (texts.length === 0) return "";
-  const first = texts[0];
-  let length = first.length;
-  /**
-   * @invariant 0 <= length && length <= first.length
-   * @invariant forall(0, _i, (k) => texts[k].slice(0, length) === first.slice(0, length))
-   */
+  let prefix = texts[0];
+  /** @invariant forall(0, _i, (k) => texts[k].startsWith(prefix)) */
   for (const [_i, text] of texts.entries()) {
-    length = sharedStart(first.slice(0, length), text).length;
+    prefix = sharedStart(prefix, text);
   }
-  return first.slice(0, length);
+  return prefix;
 }
 
 /**
@@ -95,7 +91,7 @@ function commonPrefix(paths: string[]): string {
   });
   const prefix = commonStart(dirs);
   const lastSlash = prefix.lastIndexOf("/");
-  return lastSlash >= 0 ? prefix.slice(0, lastSlash + 1) : "";
+  return lastSlash >= 0 ? prefix.slice(0, lastSlash) + "/" : "";
 }
 
 /**
