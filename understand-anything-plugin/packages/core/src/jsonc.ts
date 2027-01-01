@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core";
 import { getNodeValue, parseTree, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
 
 export interface JsoncDocument {
@@ -16,18 +17,9 @@ export function parseJsoncDocument(content: string, filename = "JSONC document")
   }
   if (!root) throw new SyntaxError(`${filename}: expected a JSON value`);
 
-  const lineStarts = [0];
+  const lineStarts: int[] = [0];
   for (const match of content.matchAll(/\r\n|\r|\n/g)) lineStarts.push(match.index + match[0].length);
-  const lineAt = (offset: number) => {
-    let low = 0;
-    let high = lineStarts.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if (lineStarts[middle] <= offset) low = middle + 1;
-      else high = middle;
-    }
-    return low;
-  };
+  const lineAt = (offset: number) => lineNumber(lineStarts, offset);
   return { root, value: getNodeValue(root), lineAt };
 }
 
@@ -35,4 +27,31 @@ export function parseJsoncObject(content: string, filename?: string): Record<str
   const document = parseJsoncDocument(content, filename);
   if (document.root.type !== "object") throw new SyntaxError(`${filename ?? "JSONC document"}: expected an object`);
   return document.value as Record<string, unknown>;
+}
+
+/**
+ * The one-based line at an offset, including a trailing empty line at EOF.
+ * @requires lineStarts.length > 0 && lineStarts.length <= 2147483647 && lineStarts[0] === 0
+ * @requires lineStarts.every((x, i) => i === 0 || lineStarts[i - 1] < x)
+ * @requires offset >= 0
+ * @ensures 1 <= result && result <= lineStarts.length
+ * @ensures lineStarts[result - 1] <= offset
+ * @ensures result === lineStarts.length || lineStarts[result] > offset
+ */
+function lineNumber(lineStarts: int[], offset: int): int {
+  let low = 0;
+  let high = lineStarts.length;
+  /**
+   * @invariant 0 <= low && low <= high && high <= lineStarts.length
+   * @invariant low === 0 || lineStarts[low - 1] <= offset
+   * @invariant high === lineStarts.length || lineStarts[high] > offset
+   * @decreases high - low
+   */
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    /** @assert low <= middle && middle < high */
+    if (lineStarts[middle] <= offset) low = middle + 1;
+    else high = middle;
+  }
+  return low;
 }

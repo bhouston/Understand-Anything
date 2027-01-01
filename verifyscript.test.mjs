@@ -209,3 +209,21 @@ reproduces('Makefile drops ordinary hidden file targets', core.MakefileParser, '
   (i) => '.stamp' + i(1, 10) + ':\n\ttouch $@', (r) => r.steps.length === 1);
 reproduces('TOML truncates a quoted key containing a bracket', core.TOMLParser, 'x.toml',
   (i) => '["a' + ']'.repeat(i(0, 3)) + 'b"]', (r) => r.sections[0].name.endsWith('b"'));
+
+holds('JSONC reports both bounds of a multiline property', (i) => ({
+  before: i(0, 30), inside: i(1, 30), newline: pick(i, ['\n', '\r\n', '\r']),
+}), ({ before, inside, newline }) => {
+  const content = '{' + newline.repeat(before) + '"key":[' + newline.repeat(inside) + '0]}';
+  const section = new core.JSONConfigParser().analyzeFile('a.jsonc', content).sections[0];
+  return same(section.lineRange, [before + 1, before + inside + 1]);
+});
+holds('Markdown references count lines from one', (i) => ({ before: i(0, 30), image: i(0, 1) }),
+  ({ before, image }) => {
+    const content = 'text\n'.repeat(before) + (image ? '!' : '') + '[file](a.md)';
+    return new core.MarkdownParser().extractReferences('a.md', content)[0].line === before + 1;
+  });
+holds('Shell references strip matching quotes', (i) => ({ quote: pick(i, ['', '"', "'"]), file: path(i) }),
+  ({ quote, file }) => {
+    const refs = new core.ShellParser().extractReferences('a.sh', 'source ' + quote + file + quote);
+    return refs.length === 1 && refs[0].target === file;
+  });

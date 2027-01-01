@@ -30,7 +30,7 @@ export class ShellParser implements AnalyzerPlugin {
         const argument = command.childForFieldName("argument");
         if (!argument || !["word", "string", "raw_string"].includes(argument.type) || argument.hasError) continue;
         if (argument.descendantsOfType(["expansion", "simple_expansion", "command_substitution"]).length) continue;
-        const target = argument.type === "word" ? argument.text : argument.text.slice(1, -1);
+        const target = sourceTarget(argument.type, argument.text);
         refs.push({ source: filePath, target, referenceType: "file", line: command.startPosition.row + 1 });
       }
     } finally {
@@ -38,4 +38,15 @@ export class ShellParser implements AnalyzerPlugin {
     }
     return refs;
   }
+}
+
+/**
+ * A literal source path has no enclosing shell quotes in the reference.
+ * @requires kind === "word" || kind === "string" || kind === "raw_string"
+ * @requires kind === "word" || text.length >= 2
+ * @ensures kind !== "word" || result === text
+ * @ensures kind === "word" || result.length + 2 === text.length
+ */
+function sourceTarget(kind: string, text: string): string {
+  return kind === "word" ? text : text.slice(1, -1);
 }

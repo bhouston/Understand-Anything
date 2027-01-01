@@ -86,7 +86,7 @@ export class MarkdownParser implements AnalyzerPlugin {
     while ((match = linkRegex.exec(content)) !== null) {
       const target = match[2];
       if (target.startsWith("http")) continue; // Skip external URLs
-      const line = content.slice(0, match.index).split("\n").length;
+      const line = referenceLine(content, match.index);
       refs.push({
         source: filePath,
         target,
@@ -96,4 +96,14 @@ export class MarkdownParser implements AnalyzerPlugin {
     }
     return refs;
   }
+}
+
+/**
+ * The one-based line of a link or image, counted at its opening delimiter.
+ * @requires 0 <= offset && offset <= content.length
+ * @ensures 1 <= result && result <= offset + 1
+ * @ensures (result === 1) === !content.slice(0, offset).includes("\n")
+ */
+function referenceLine(content: string, offset: int): int {
+  return content.slice(0, offset).split("\n").length;
 }
