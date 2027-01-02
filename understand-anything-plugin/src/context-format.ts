@@ -5,11 +5,24 @@ import type { ChatContext } from "./context-builder.js";
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const OMITTED = "> Additional context omitted due to retrieval limits or token budget.";
 
-/** Deterministic estimate: four ASCII characters or 1.5 CJK characters per token. */
+/**
+ * Deterministic estimate: four ASCII characters or 1.5 CJK characters per token.
+ * @ensures result >= 0 && (text.length !== 0 || result === 0)
+ */
 export function estimateTokens(text: string): number {
   let units = 0;
   for (const character of text) units += CJK.test(character) ? 8 : character.codePointAt(0)! <= 127 ? 3 : 6;
   return Math.ceil(units / 12);
+}
+
+/**
+ * Both budget searches must advance even when the bounds are adjacent.
+ * @requires 0 <= low && low < high && low <= 9007199254740991 - high
+ * @ensures low < result && result <= high
+ * @ensures result - low >= high - result && result - low <= high - result + 1
+ */
+function upperMidpoint(low: int, high: int): int {
+  return Math.ceil((low + high) / 2);
 }
 
 function truncate(text: string, budget: number): string {
@@ -18,7 +31,7 @@ function truncate(text: string, budget: number): string {
   let low = 0;
   let high = characters.length;
   while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
+    const middle = upperMidpoint(low, high);
     if (estimateTokens(characters.slice(0, middle).join("") + "…") <= budget) low = middle;
     else high = middle - 1;
   }
@@ -114,7 +127,7 @@ export function formatContextForPrompt(context: ChatContext, options: { maxToken
         let low = 0;
         let high = allocation;
         while (low < high) {
-          const middle = Math.ceil((low + high) / 2);
+          const middle = upperMidpoint(low, high);
           if (estimateTokens(primary(node, context, middle)) <= allocation) low = middle;
           else high = middle - 1;
         }

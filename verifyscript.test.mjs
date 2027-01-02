@@ -227,3 +227,19 @@ holds('Shell references strip matching quotes', (i) => ({ quote: pick(i, ['', '"
     const refs = new core.ShellParser().extractReferences('a.sh', 'source ' + quote + file + quote);
     return refs.length === 1 && refs[0].target === file;
   });
+
+holds("token estimates are nonnegative and zero exactly on empty text",
+  i => list(i, 0, 40, j => pick(j, ["a", " ", "漢", "あ", "é", "😀", "\n"])).join(""),
+  text => {
+    const count = estimateTokens(text);
+    return Number.isInteger(count) && count >= 0 && (count === 0) === (text.length === 0) &&
+      count <= text.length;
+  });
+
+holds("token estimates round partial ASCII and CJK groups up",
+  i => ({ cjk: i(0, 30), ascii: i(0, 30) }),
+  ({ cjk, ascii }) => {
+    const result = estimateTokens("a".repeat(ascii) + "漢".repeat(cjk));
+    const units = 3 * ascii + 8 * cjk;
+    return units <= 12 * result && 12 * result < units + 12;
+  });
